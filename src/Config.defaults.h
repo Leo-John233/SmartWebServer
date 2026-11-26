@@ -105,10 +105,10 @@
 
 // home offset
 #ifndef HOME_OFFSET_RANGE_AXIS1
-#define HOME_OFFSET_RANGE_AXIS1        7200      // allow adjusting home offset up to +/- 2 degrees
+#define HOME_OFFSET_RANGE_AXIS1       18000      // 轴1零位偏移可调 ±5 度，协议单位为角秒
 #endif
 #ifndef HOME_OFFSET_RANGE_AXIS2
-#define HOME_OFFSET_RANGE_AXIS2        7200      // allow adjusting home offset up to +/- 2 degrees
+#define HOME_OFFSET_RANGE_AXIS2       18000      // 轴2零位偏移可调 ±5 度，协议单位为角秒
 #endif
 
 // encoders

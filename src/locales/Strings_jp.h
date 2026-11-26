@@ -91,9 +91,13 @@
 #define L_SLEWING "高速移動中"
 #define L_PPS_SYNC "PPS同期"
 #define L_HOME_REV "反転"
-#define L_HOME_OFFSET "ホーム検知位置からのオフセット:"
-#define L_HOME_OFFSET_RANGE_AXIS1 "軸1, +/-" STR(HOME_OFFSET_RANGE_AXIS1) " 秒角"
-#define L_HOME_OFFSET_RANGE_AXIS2 "軸2, +/-" STR(HOME_OFFSET_RANGE_AXIS2) " 秒角"
+#define L_HOME_STARTUP "起動時の原点復帰"
+#define L_HOME_OFFSET "原点センサーのオフセット"
+#define L_HOME_AXIS1 "軸1"
+#define L_HOME_AXIS2 "軸2"
+#define L_SLEW_FLIP_SETTINGS "旋回と反転の設定"
+#define L_CATALOG_MANAGEMENT "カタログデータ管理"
+#define L_TRACKING_ADJUSTMENTS "追尾補正と周波数調整"
 #define L_HOME_AUTO "起動時に自動ホーム設定:"
 
 // tracking

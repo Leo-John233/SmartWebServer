@@ -72,7 +72,7 @@ void alignTile(String &data)
 
   if (status.mountType != MT_ALTAZM)
   {
-    appendPageFormat(data, html_collapsable_beg, L_CONTROLS "...");
+    appendPageFormat(data, html_collapsable_beg, L_REFINE_PA);
 
     data.concat(F("<h3 class='sws-refine-title'>" L_REFINE_POLAR_ALIGN "</h3>"));
     data.concat(FPSTR(html_alignRefine));

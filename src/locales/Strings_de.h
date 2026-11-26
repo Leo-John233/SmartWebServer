@@ -100,9 +100,13 @@
 #define L_SLEWING "Schwenke"
 #define L_PPS_SYNC "PPS Sync"
 #define L_HOME_REV "Umkehren"
-#define L_HOME_OFFSET "Versatz zur Home-Sense-Position:"
-#define L_HOME_OFFSET_RANGE_AXIS1 "Axis1, +/-" STR(HOME_OFFSET_RANGE_AXIS1) " arc-sec"
-#define L_HOME_OFFSET_RANGE_AXIS2 "Axis2, +/-" STR(HOME_OFFSET_RANGE_AXIS2) " arc-sec"
+#define L_HOME_STARTUP "Referenzfahrt beim Start"
+#define L_HOME_OFFSET "Offsets der Referenzsensoren"
+#define L_HOME_AXIS1 "Achse 1"
+#define L_HOME_AXIS2 "Achse 2"
+#define L_SLEW_FLIP_SETTINGS "Schwenk- und Umschlageinstellungen"
+#define L_CATALOG_MANAGEMENT "Katalogdaten verwalten"
+#define L_TRACKING_ADJUSTMENTS "Nachführkorrektur und Frequenzabgleich"
 #define L_HOME_AUTO "Automatisch nach Hause beim Start:"
 
 // tracking

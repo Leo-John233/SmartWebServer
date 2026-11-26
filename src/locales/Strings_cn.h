@@ -92,9 +92,13 @@
 #define L_SLEWING "高速移动中"
 #define L_PPS_SYNC "PPS秒脉冲同步"
 #define L_HOME_REV "反向"
-#define L_HOME_OFFSET "零位传感器位置偏移量："
-#define L_HOME_OFFSET_RANGE_AXIS1 "轴1，+/-" STR(HOME_OFFSET_RANGE_AXIS1) " 角秒"
-#define L_HOME_OFFSET_RANGE_AXIS2 "轴2，+/-" STR(HOME_OFFSET_RANGE_AXIS2) " 角秒"
+#define L_HOME_STARTUP "启动回零"
+#define L_HOME_OFFSET "零位传感器偏移"
+#define L_HOME_AXIS1 "轴1"
+#define L_HOME_AXIS2 "轴2"
+#define L_SLEW_FLIP_SETTINGS "回转与翻转设置"
+#define L_CATALOG_MANAGEMENT "星表数据管理"
+#define L_TRACKING_ADJUSTMENTS "跟踪补偿与频率微调"
 #define L_HOME_AUTO "启动时自动回零："
 
 // tracking

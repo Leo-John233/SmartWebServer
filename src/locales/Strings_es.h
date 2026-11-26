@@ -91,9 +91,13 @@
 #define L_SLEWING "Girando"
 #define L_PPS_SYNC "Sincronizar PPS"
 #define L_HOME_REV "Inverso"
-#define L_HOME_OFFSET "Desplazamiento desde la posición de detección inicial:"
-#define L_HOME_OFFSET_RANGE_AXIS1 "Axis1, +/-" STR(HOME_OFFSET_RANGE_AXIS1) " arc-sec"
-#define L_HOME_OFFSET_RANGE_AXIS2 "Axis2, +/-" STR(HOME_OFFSET_RANGE_AXIS2) " arc-sec"
+#define L_HOME_STARTUP "Retorno al origen al iniciar"
+#define L_HOME_OFFSET "Desplazamiento de los sensores de origen"
+#define L_HOME_AXIS1 "Eje 1"
+#define L_HOME_AXIS2 "Eje 2"
+#define L_SLEW_FLIP_SETTINGS "Giro e inversión"
+#define L_CATALOG_MANAGEMENT "Gestión del catálogo"
+#define L_TRACKING_ADJUSTMENTS "Compensación de seguimiento y ajuste de frecuencia"
 #define L_HOME_AUTO "Inicio automáticamente al inicio:"
 
 // tracking

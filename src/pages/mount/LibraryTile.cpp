@@ -55,7 +55,7 @@ void libraryTile(String &data)
 
   data.concat(F("<hr>"));
 
-  appendPageFormat(data, html_collapsable_beg, L_CONTROLS "...");
+  appendPageFormat(data, html_collapsable_beg, L_CATALOG_MANAGEMENT);
 
   // 数据框先于操作按钮，上传内容与动作在同一区域
   data.concat(FPSTR(html_libEditCatalog));

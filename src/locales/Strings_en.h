@@ -91,9 +91,13 @@
 #define L_SLEWING "Slewing"
 #define L_PPS_SYNC "PPS Sync"
 #define L_HOME_REV "Reverse"
-#define L_HOME_OFFSET "Offset from home sense position:"
-#define L_HOME_OFFSET_RANGE_AXIS1 "Axis1, +/-" STR(HOME_OFFSET_RANGE_AXIS1) " arc-sec"
-#define L_HOME_OFFSET_RANGE_AXIS2 "Axis2, +/-" STR(HOME_OFFSET_RANGE_AXIS2) " arc-sec"
+#define L_HOME_STARTUP "Homing at startup"
+#define L_HOME_OFFSET "Home sensor offsets"
+#define L_HOME_AXIS1 "Axis 1"
+#define L_HOME_AXIS2 "Axis 2"
+#define L_SLEW_FLIP_SETTINGS "Slew and flip settings"
+#define L_CATALOG_MANAGEMENT "Catalog data management"
+#define L_TRACKING_ADJUSTMENTS "Tracking compensation and frequency trim"
 #define L_HOME_AUTO "Automatically home at startup:"
 
 // tracking

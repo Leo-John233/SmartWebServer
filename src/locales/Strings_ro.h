@@ -91,9 +91,13 @@
 #define L_SLEWING "În mișcare"
 #define L_PPS_SYNC "Sincronizare PPS"
 #define L_HOME_REV "Inversare"
-#define L_HOME_OFFSET "Decalaj față de poziția senzor home:"
-#define L_HOME_OFFSET_RANGE_AXIS1 "Axa1, +/-" STR(HOME_OFFSET_RANGE_AXIS1) " arc-sec"
-#define L_HOME_OFFSET_RANGE_AXIS2 "Axa2, +/-" STR(HOME_OFFSET_RANGE_AXIS2) " arc-sec"
+#define L_HOME_STARTUP "Revenire la origine la pornire"
+#define L_HOME_OFFSET "Decalajul senzorilor de origine"
+#define L_HOME_AXIS1 "Axa 1"
+#define L_HOME_AXIS2 "Axa 2"
+#define L_SLEW_FLIP_SETTINGS "Deplasare și inversare"
+#define L_CATALOG_MANAGEMENT "Gestionarea catalogului"
+#define L_TRACKING_ADJUSTMENTS "Compensarea urmăririi și reglarea frecvenței"
 #define L_HOME_AUTO "Mergere automată acasă la pornire:"
 
 // tracking

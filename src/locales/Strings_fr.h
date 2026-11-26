@@ -91,9 +91,13 @@
 #define L_SLEWING "Deplacement"
 #define L_PPS_SYNC "Synchro PPS"
 #define L_HOME_REV "Inverse"
-#define L_HOME_OFFSET "Decalage depuis la position origine detectee:"
-#define L_HOME_OFFSET_RANGE_AXIS1 "Axis1, +/-" STR(HOME_OFFSET_RANGE_AXIS1) " arc-sec"
-#define L_HOME_OFFSET_RANGE_AXIS2 "Axis2, +/-" STR(HOME_OFFSET_RANGE_AXIS2) " arc-sec"
+#define L_HOME_STARTUP "Retour à l’origine au démarrage"
+#define L_HOME_OFFSET "Décalage des capteurs d’origine"
+#define L_HOME_AXIS1 "Axe 1"
+#define L_HOME_AXIS2 "Axe 2"
+#define L_SLEW_FLIP_SETTINGS "Pointage et retournement"
+#define L_CATALOG_MANAGEMENT "Gestion du catalogue"
+#define L_TRACKING_ADJUSTMENTS "Compensation du suivi et réglage de fréquence"
 #define L_HOME_AUTO "Origine auto au demarrage:"
 
 // tracking

@@ -8,6 +8,11 @@
 
 const char *getHomeParkStateStr();
 
+// 显示到小数点后四位，每个整数角秒都能换算回原值
+static double homeOffsetDegrees(long arcseconds) {
+  return round(arcseconds / 3600.0 * 10000.0) / 10000.0;
+}
+
 // create the related webpage tile
 void homeParkTile(String &data)
 {
@@ -33,7 +38,7 @@ void homeParkTile(String &data)
   data.concat(F("</div></div></div>"));
   data.concat(F("<hr>"));
 
-  appendPageFormat(data, html_collapsable_beg, L_CONTROLS "...");
+  appendPageFormat(data, html_collapsable_beg, L_HOME_STARTUP);
 
   data.concat(F("<div class='sws-option-grid'>"));
   www.sendContentAndClear(data);
@@ -60,7 +65,7 @@ void homeParkTile(String &data)
           data.concat(F("<div style='margin-top: 0.5em';></div>"));
           www.sendContentAndClear(data);
 
-          appendPageFormat(data, html_collapsable_beg, L_SETTINGS "...");
+          appendPageFormat(data, html_collapsable_beg, L_HOME_OFFSET);
 
           #ifdef HOME_SWITCH_DIRECTION_CONTROL
             data.concat(F(L_HOME_REV "<br />"));
@@ -69,11 +74,13 @@ void homeParkTile(String &data)
 
           appendPageFormat(data, html_form_begin, "mount.htm");
 
-          data.concat(F(L_HOME_OFFSET "<br />"));
-          appendPageFormat(data, html_homeOffsetAxis1, homeOffsetAxis1);
-          appendPageFormat(data, html_homeOffsetAxis2, homeOffsetAxis2);
-          data.concat(F("<button type='submit'>" L_UPLOAD "</button><br />\n"));
-
+          // 表单标明度单位，旧页面提交的角秒值仍按原单位处理
+          data.concat(F("<input type='hidden' name='hcUnit' value='deg'><div class='sws-option-grid'>"));
+          const double range1 = homeOffsetDegrees(HOME_OFFSET_RANGE_AXIS1);
+          const double range2 = homeOffsetDegrees(HOME_OFFSET_RANGE_AXIS2);
+          appendPageFormat(data, html_homeOffsetField, L_HOME_AXIS1, range1, 1, homeOffsetDegrees(homeOffsetAxis1), range1, range1);
+          appendPageFormat(data, html_homeOffsetField, L_HOME_AXIS2, range2, 2, homeOffsetDegrees(homeOffsetAxis2), range2, range2);
+          data.concat(F("</div><div class='sws-actions'><button type='submit'>" L_SAVE_SETTINGS "</button></div>"));
           data.concat(FPSTR(html_form_end));
           www.sendContentAndClear(data);
         }
@@ -106,11 +113,26 @@ void homeParkTileAjax(String &data)
   if (data.length() >= 768) { www.sendContentAndClear(data); }
 }
 
+// 先校验完整数值，再按主控协议舍入到最近的整数角秒
+static void setHomeOffset(int axis, const String &value, long range, bool degrees) {
+  if (!value.length()) return;
+  const char *start = value.c_str();
+  char *end;
+  double offset = strtod(start, &end);
+  if (end == start || *end) return;
+  const double limit = degrees ? homeOffsetDegrees(range) : range;
+  if (!(offset >= -limit && offset <= limit)) return;
+  long arcseconds = lround(degrees ? offset * 3600.0 : offset);
+
+  char command[32];
+  snprintf(command, sizeof(command), ":hC%d,%ld#", axis, arcseconds);
+  onStep.commandBlind(command);
+}
+
 // pass related data back to OnStep
 void homeParkTileGet()
 {
   String v;
-  char temp[80] = "";
 
   v = www.arg("pk");
   if (!v.equals(EmptyStr))
@@ -145,25 +167,9 @@ void homeParkTileGet()
 
   // home options when home sense is available
   if (status.hasHomeSense) {
-    v = www.arg("hc1");
-    if (!v.equals(EmptyStr))
-    {
-      if (v.toInt() >= -HOME_OFFSET_RANGE_AXIS1 && v.toInt() <= HOME_OFFSET_RANGE_AXIS1)
-      {
-        snprintf(temp, sizeof(temp), ":hC1,%ld#", v.toInt());
-        onStep.commandBlind(temp);
-      }
-    }
-
-    v = www.arg("hc2");
-    if (!v.equals(EmptyStr))
-    {
-      if (v.toInt() >= -HOME_OFFSET_RANGE_AXIS2 && v.toInt() <= HOME_OFFSET_RANGE_AXIS2)
-      {
-        snprintf(temp, sizeof(temp), ":hC2,%ld#", v.toInt());
-        onStep.commandBlind(temp);
-      }
-    }
+    const bool degrees = www.arg("hcUnit").equals("deg");
+    setHomeOffset(1, www.arg("hc1"), HOME_OFFSET_RANGE_AXIS1, degrees);
+    setHomeOffset(2, www.arg("hc2"), HOME_OFFSET_RANGE_AXIS2, degrees);
 
     #ifdef HOME_SWITCH_DIRECTION_CONTROL
       v = www.arg("hr");

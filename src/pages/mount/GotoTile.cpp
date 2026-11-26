@@ -56,7 +56,7 @@ void gotoTile(String &data)
   data.concat(F("<hr>"));
   www.sendContentAndClear(data);
 
-  appendPageFormat(data, html_collapsable_beg, L_CONTROLS "...");
+  appendPageFormat(data, html_collapsable_beg, L_SLEW_FLIP_SETTINGS);
 
   // 定位选项采用独立分组，长文字在窄屏自然换行
   data.concat(F("<div class='sws-option-grid'><div class='sws-option-row'>"));

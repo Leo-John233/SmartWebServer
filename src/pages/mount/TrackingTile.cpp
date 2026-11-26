@@ -34,7 +34,7 @@ void trackingTile(String &data)
 void trackingSettingsTile(String &data) {
   data.concat(F("<section class='b1 sws-tracking-advanced'><h2>" L_TRACKING_SETTINGS "</h2>"));
 
-  appendPageFormat(data, html_collapsable_beg, L_CONTROLS "...");
+  appendPageFormat(data, html_collapsable_beg, L_TRACKING_ADJUSTMENTS);
 
   appendPageFormat(data, html_form_begin, "mount.htm");
   if (status.mountType != MT_ALTAZM || status.getVersionMajor() >= 10)

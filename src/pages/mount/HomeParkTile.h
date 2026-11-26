@@ -30,11 +30,10 @@ const char html_homeAuto[] PROGMEM =
 "<button id='auto_on' class='btns_right' onpointerdown=\"s('ha','1')\" type='button'>" L_ON "</button>"
 "<button id='auto_off' class='btns_left' onpointerdown=\"s('ha','0')\" type='button'>" L_OFF "</button><br />\n";
 
-// Home offset
-const char html_homeOffsetAxis1[] PROGMEM =
-  "<label class='sws-number-field'><span>" L_HOME_OFFSET_RANGE_AXIS1 "</span><input style='width:6em;' value='%ld' type='number' name='hc1' min='-" STR(HOME_OFFSET_RANGE_AXIS1) "' max='" STR(HOME_OFFSET_RANGE_AXIS1) "'></label>\n";
-const char html_homeOffsetAxis2[] PROGMEM =
-  "<label class='sws-number-field'><span>" L_HOME_OFFSET_RANGE_AXIS2 "</span><input style='width:6em;' value='%ld' type='number' name='hc2' min='-" STR(HOME_OFFSET_RANGE_AXIS2) "' max='" STR(HOME_OFFSET_RANGE_AXIS2) "'></label>\n";
+// 两轴共用偏移输入模板，范围和读数均按度显示
+const char html_homeOffsetField[] PROGMEM =
+  "<label class='sws-option-row'><strong>%s</strong> <small>(&plusmn;%.8g&deg;)</small>"
+  "<input type='number' name='hc%d' value='%.8g' min='-%.8g' max='%.8g' step='any' required style='display:block;width:100%;box-sizing:border-box;margin:0.5em 0 0'></label>";
 
 #ifdef HOME_SWITCH_DIRECTION_CONTROL
   const char html_homeReverse[] PROGMEM =

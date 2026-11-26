@@ -91,9 +91,13 @@
 #define L_SLEWING "Movent"
 #define L_PPS_SYNC "Sincronitzar PPS"
 #define L_HOME_REV "Invers"
-#define L_HOME_OFFSET "Desplaçament des de la posició de detecció inicial:"
-#define L_HOME_OFFSET_RANGE_AXIS1 "Axis1, +/-" STR(HOME_OFFSET_RANGE_AXIS1) " arc-sec"
-#define L_HOME_OFFSET_RANGE_AXIS2 "Axis2, +/-" STR(HOME_OFFSET_RANGE_AXIS2) " arc-sec"
+#define L_HOME_STARTUP "Retorn a l’origen en arrencar"
+#define L_HOME_OFFSET "Desplaçament dels sensors d’origen"
+#define L_HOME_AXIS1 "Eix 1"
+#define L_HOME_AXIS2 "Eix 2"
+#define L_SLEW_FLIP_SETTINGS "Moviment i inversió"
+#define L_CATALOG_MANAGEMENT "Gestió del catàleg"
+#define L_TRACKING_ADJUSTMENTS "Compensació del seguiment i ajust de freqüència"
 #define L_HOME_AUTO "Anar a inici automàticament a l'inici:"
 
 // tracking
