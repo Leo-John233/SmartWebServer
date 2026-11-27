@@ -6,7 +6,7 @@
 #include "../../libApp/cmd/Cmd.h"
 #include "../../libApp/misc/Misc.h"
 #include "../../locales/Locale.h"
-#include "../../extensions/boardIo/BoardIo.h"
+#include "../../extensions/brake/Brake.h"
 #include "../../extensions/status/DriverStatus.h"
 #if OPERATIONAL_MODE == WIFI
   #include "../../lib/wifi/WifiManager.h"
@@ -75,7 +75,7 @@ void State::axisStatusUpdate() {
   int maxAxes = 2;
   if (status.getVersionMajor() >= 10) maxAxes = 9;
   for (int axis = 0; axis < maxAxes; axis++) {
-    if (axis == 0 && boardIo.brakeAvailable()) { updateBrakeDriverStatus(); continue; }
+    if (axis == 0 && brake.available()) { updateBrakeDriverStatus(); continue; }
     if (driverStatusFailedAttempts[axis] < 3) {
       char cmd[40];
       char reply[80]; // 命令通道最多写入 79 字节及结束符，异常长反馈也不能越界

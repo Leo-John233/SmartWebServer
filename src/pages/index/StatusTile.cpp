@@ -8,6 +8,7 @@
 #include "../../lib/tasks/OnTask.h"
 #include "../../extensions/boardIo/Page.h"
 #include "../../extensions/boardIo/BoardIo.h"
+#include "../../extensions/brake/Brake.h"
 #include "../../extensions/ui/Template.h"
 #include "../../extensions/ui/Presentation.h"
 
@@ -61,7 +62,7 @@ void statusTile(String &data)
       mountType = atoi(temp);
     }
   #endif
-  bool displayCollapsable = DISPLAY_RESET_CONTROLS != OFF || mountType != 0 || boardIo.activityAvailable() || boardIo.brakeAvailable();
+  bool displayCollapsable = DISPLAY_RESET_CONTROLS != OFF || mountType != 0 || boardIo.activityAvailable() || brake.available();
 
   if (displayCollapsable)
   {
@@ -69,7 +70,7 @@ void statusTile(String &data)
     www.sendContentAndClear(data);
   }
 
-  const int settingColumns = int(boardIo.activityAvailable()) + int(boardIo.brakeAvailable()) + int(mountType >= 1 && mountType <= 3);
+  const int settingColumns = int(boardIo.activityAvailable()) + int(brake.available()) + int(mountType >= 1 && mountType <= 3);
   if (settingColumns) {
     appendPageFormat(data, html_indexSettingsBegin, settingColumns);
   }

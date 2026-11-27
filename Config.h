@@ -34,7 +34,8 @@
 #define LED_STATUS_ON_STATE          HIGH //   HIGH, LED 点亮时的电平状态 (HIGH 或 LOW)
 
 // 赤经轴抱闸 (RA BRAKE) -----------------------------------------------------------------------------------------------------------------------
-#define RA_BRAKE_PROTECTION            ON //    OFF, ON 启用赤经轴停止与抱闸保护并显示网页开关 (需驱动反馈)                  可选
+#define RA_BRAKE_PROTECTION            ON //    OFF, ON 启用主控联动抱闸保护并显示网页开关                         可选
+#define RA_BRAKE_LINK_LOSS_DROP        ON //    OFF, ON 失联达到次数与时间条件后自动抱闸，手动解锁时不自动落闸    可选
                                           //         OFF 隐藏网页开关，IO5 从引脚初始化起保持高电平松闸
 // 显示设置 (DISPLAY - 网页界面) -------------------------------------------------------------------------------------------------------------------------
 #define DISPLAY_LANGUAGE             L_cn //   L_en, 英语或者 L_ce, L_de, L_en, L_us, L_es (两字母国家代码)                按需
