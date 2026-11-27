@@ -716,7 +716,7 @@
 #define L_IO_ACTIVITY_TITLE "LED activitate rețea"
 #define L_IO_ACTIVITY_HELP "Clipește la transferul de date și când controlerul este deconectat"
 #define L_IO_BRAKE_TITLE "Oprire și frână AD"
-#define L_IO_BRAKE_HELP "Controlerul oprește înainte de frânare; pierderea legăturii poate activa frâna conform setării"
+#define L_IO_BRAKE_HELP "Controlerul oprește mișcarea înainte de frânare. Dacă se pierde conexiunea, frâna se activează automat, cu excepția modului de deblocare manuală."
 #define L_IO_BRAKE_STARTING "Pornire, blocată"
 #define L_IO_BRAKE_DISABLED "Protecție oprită, blocată"
 #define L_IO_BRAKE_WAITING "Sincronizare cu controlerul"

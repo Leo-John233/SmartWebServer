@@ -716,7 +716,7 @@
 #define L_IO_ACTIVITY_TITLE "LED attività di rete"
 #define L_IO_ACTIVITY_HELP "Lampeggia con i dati e con il controller scollegato"
 #define L_IO_BRAKE_TITLE "Arresto e freno AR"
-#define L_IO_BRAKE_HELP "Il controller si arresta prima di frenare; la perdita di collegamento può attivare il freno secondo la configurazione"
+#define L_IO_BRAKE_HELP "Il controller si arresta prima della frenata. Se si perde il collegamento, il freno si inserisce automaticamente, salvo in modalità di sblocco manuale."
 #define L_IO_BRAKE_STARTING "Avvio, bloccato"
 #define L_IO_BRAKE_DISABLED "Protezione disattivata, bloccato"
 #define L_IO_BRAKE_WAITING "Sincronizzazione con il controller"

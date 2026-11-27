@@ -3,11 +3,8 @@
 #ifndef RA_BRAKE_PROTECTION
   #define RA_BRAKE_PROTECTION OFF
 #endif
-#ifndef RA_BRAKE_LINK_LOSS_DROP
-  #define RA_BRAKE_LINK_LOSS_DROP OFF
-#endif
-#if (RA_BRAKE_PROTECTION != ON && RA_BRAKE_PROTECTION != OFF) || (RA_BRAKE_LINK_LOSS_DROP != ON && RA_BRAKE_LINK_LOSS_DROP != OFF)
-  #error "RA brake options must be ON or OFF"
+#if RA_BRAKE_PROTECTION != ON && RA_BRAKE_PROTECTION != OFF
+  #error "RA_BRAKE_PROTECTION must be ON or OFF"
 #endif
 
 #ifndef SWS_RA_BRAKE_PIN

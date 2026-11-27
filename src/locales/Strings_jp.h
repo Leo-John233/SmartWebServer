@@ -715,7 +715,7 @@
 #define L_IO_ACTIVITY_TITLE "ネットワーク通信ランプ"
 #define L_IO_ACTIVITY_HELP "通信中と主制御装置の未接続時に点滅"
 #define L_IO_BRAKE_TITLE "赤経軸停止とブレーキ"
-#define L_IO_BRAKE_HELP "主制御装置が停止を確認してから制動し、通信断時は設定に応じて制動します"
+#define L_IO_BRAKE_HELP "主制御装置が停止を確認してから制動します。通信が途絶えると自動で制動しますが、手動解除中はブレーキを解除したままにします。"
 #define L_IO_BRAKE_STARTING "起動中、ロック中"
 #define L_IO_BRAKE_DISABLED "保護オフ、ロック中"
 #define L_IO_BRAKE_WAITING "主制御装置と同期中"

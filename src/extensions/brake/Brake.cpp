@@ -18,7 +18,7 @@ void Brake::begin(bool protection) {
   #if SWS_RA_BRAKE_PIN == OFF
     return;
   #endif
-  policy_.begin(!available(), protection, RA_BRAKE_LINK_LOSS_DROP == ON, millis());
+  policy_.begin(!available(), protection, millis());
   outputTask_ = tasks.add(20, 0, true, 1, pollBrakeOutput, "BrakeIO");
   if (!outputTask_) { startFailed_ = true; return; }
   task_ = tasks.add(0, 0, true, 4, pollBrakeLink, "BrakeLink");

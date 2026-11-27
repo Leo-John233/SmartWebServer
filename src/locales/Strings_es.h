@@ -714,7 +714,7 @@
 #define L_IO_ACTIVITY_TITLE "LED de actividad de red"
 #define L_IO_ACTIVITY_HELP "Parpadea con datos y con el controlador desconectado"
 #define L_IO_BRAKE_TITLE "Parada y freno de AR"
-#define L_IO_BRAKE_HELP "El controlador se detiene antes de frenar; la pérdida de enlace puede activar el freno según la configuración"
+#define L_IO_BRAKE_HELP "El controlador se detiene antes de frenar. Si se pierde la conexión, el freno se activa automáticamente, salvo en modo de desbloqueo manual."
 #define L_IO_BRAKE_STARTING "Iniciando, bloqueado"
 #define L_IO_BRAKE_DISABLED "Protección apagada, bloqueado"
 #define L_IO_BRAKE_WAITING "Sincronizando con el controlador"

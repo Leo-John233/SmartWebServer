@@ -719,7 +719,7 @@
 #define L_IO_ACTIVITY_TITLE "网络活动指示灯"
 #define L_IO_ACTIVITY_HELP "收发数据时闪烁，主控断开时持续闪烁"
 #define L_IO_BRAKE_TITLE "赤经轴停止确认与抱闸"
-#define L_IO_BRAKE_HELP "主控停止确认后抱闸，失联时可按配置自动抱闸"
+#define L_IO_BRAKE_HELP "主控确认停止后抱闸，失联时自动抱闸，手动解锁期间保持松闸"
 #define L_IO_BRAKE_STARTING "启动中，已抱闸"
 #define L_IO_BRAKE_DISABLED "自动锁定关闭，已抱闸"
 #define L_IO_BRAKE_WAITING "正在同步主控状态"

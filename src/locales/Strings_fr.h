@@ -716,7 +716,7 @@
 #define L_IO_ACTIVITY_TITLE "Voyant d’activité réseau"
 #define L_IO_ACTIVITY_HELP "Clignote pendant les échanges et si le contrôleur est déconnecté"
 #define L_IO_BRAKE_TITLE "Arrêt et frein AD"
-#define L_IO_BRAKE_HELP "Le contrôleur s’arrête avant de freiner ; la perte de liaison peut activer le frein selon la configuration"
+#define L_IO_BRAKE_HELP "Le contrôleur s’arrête avant le freinage. Si la liaison est perdue, le frein se serre automatiquement, sauf en mode de déverrouillage manuel."
 #define L_IO_BRAKE_STARTING "Démarrage, bloqué"
 #define L_IO_BRAKE_DISABLED "Protection désactivée, bloqué"
 #define L_IO_BRAKE_WAITING "Synchronisation avec le contrôleur"

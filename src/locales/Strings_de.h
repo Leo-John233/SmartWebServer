@@ -724,7 +724,7 @@
 #define L_IO_ACTIVITY_TITLE "Netzwerkaktivitäts-LED"
 #define L_IO_ACTIVITY_HELP "Blinkt bei Datenverkehr und getrennter Steuerung"
 #define L_IO_BRAKE_TITLE "RA-Stopp und Bremse"
-#define L_IO_BRAKE_HELP "Die Steuerung stoppt vor dem Bremsen; bei Verbindungsverlust kann die Bremse je nach Einstellung anziehen"
+#define L_IO_BRAKE_HELP "Die Steuerung stoppt vor dem Bremsen. Bei Verbindungsverlust zieht die Bremse automatisch an, außer bei manueller Entriegelung."
 #define L_IO_BRAKE_STARTING "Startet, gesperrt"
 #define L_IO_BRAKE_DISABLED "Schutz aus, gesperrt"
 #define L_IO_BRAKE_WAITING "Synchronisierung mit der Steuerung"

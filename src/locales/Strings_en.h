@@ -716,7 +716,7 @@
 #define L_IO_ACTIVITY_TITLE "Network activity LED"
 #define L_IO_ACTIVITY_HELP "Blinks on data traffic and while the controller is disconnected"
 #define L_IO_BRAKE_TITLE "RA stop and brake"
-#define L_IO_BRAKE_HELP "The controller stops before braking; link loss may apply the brake if configured"
+#define L_IO_BRAKE_HELP "The controller stops before braking. If the link is lost, the brake engages automatically unless manually released."
 #define L_IO_BRAKE_STARTING "Starting, locked"
 #define L_IO_BRAKE_DISABLED "Protection off, locked"
 #define L_IO_BRAKE_WAITING "Synchronizing with controller"

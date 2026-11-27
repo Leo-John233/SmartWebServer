@@ -21,10 +21,9 @@ bool parseBrakeReply(const char *text, BrakeReply &reply) {
   return true;
 }
 
-void BrakePolicy::begin(bool nativeOff, bool protection, bool dropOnLoss, uint32_t now) {
+void BrakePolicy::begin(bool nativeOff, bool protection, uint32_t now) {
   nativeOff_ = nativeOff;
   protection_ = protection;
-  dropOnLoss_ = dropOnLoss;
   released_ = nativeOff;
   lastValid_ = now;
 }
@@ -124,7 +123,7 @@ void BrakePolicy::receive(const BrakeReply &reply, uint32_t now) {
 void BrakePolicy::tick(uint32_t now) {
   if (!nativeOff_ && !manual_ && !lost_ && misses_ >= 3 && uint32_t(now - lastValid_) >= LinkGuardMs) {
     lost_ = true;
-    if (dropOnLoss_) released_ = false;
+    released_ = false;
   }
 }
 

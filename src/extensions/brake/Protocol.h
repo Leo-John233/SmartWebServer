@@ -13,7 +13,7 @@ bool parseBrakeReply(const char *text, BrakeReply &reply);
 class BrakePolicy {
 public:
   enum : uint32_t { NormalMs = 1500, RetryMs = 250, LinkGuardMs = 5000 };
-  void begin(bool nativeOff, bool protection, bool dropOnLoss, uint32_t now);
+  void begin(bool nativeOff, bool protection, uint32_t now);
   void setProtection(bool enabled);
   void unlockManually();
   bool requestReset();
@@ -37,7 +37,7 @@ public:
 
 private:
   void changeMode();
-  bool nativeOff_ = false, protection_ = false, dropOnLoss_ = false;
+  bool nativeOff_ = false, protection_ = false;
   bool manual_ = false, released_ = false, lost_ = false, syncedOff_ = false;
   bool attempted_ = false, synchronizing_ = true, resetRequested_ = false;
   bool driverSeen_ = false, resetWaiting_ = false;

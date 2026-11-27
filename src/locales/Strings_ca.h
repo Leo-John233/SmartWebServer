@@ -714,7 +714,7 @@
 #define L_IO_ACTIVITY_TITLE "LED d’activitat de xarxa"
 #define L_IO_ACTIVITY_HELP "Parpelleja amb dades i amb el controlador desconnectat"
 #define L_IO_BRAKE_TITLE "Aturada i fre d’AR"
-#define L_IO_BRAKE_HELP "El controlador s’atura abans de frenar; la pèrdua d’enllaç pot activar el fre segons la configuració"
+#define L_IO_BRAKE_HELP "El controlador s’atura abans de frenar. Si es perd la connexió, el fre s’activa automàticament, excepte en mode de desbloqueig manual."
 #define L_IO_BRAKE_STARTING "Iniciant, bloquejat"
 #define L_IO_BRAKE_DISABLED "Protecció desactivada, bloquejat"
 #define L_IO_BRAKE_WAITING "Sincronitzant amb el controlador"
