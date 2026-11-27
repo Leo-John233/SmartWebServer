@@ -755,7 +755,7 @@
 #define L_IO_BRAKE_RETRY "Retry stop"
 #define L_IO_ACTION_REJECTED "Conditions unmet; check protection switch and fresh normal ST feedback"
 #define L_IO_FAULT_DRIVER "Protection triggered: motor driver reported a fault"
-#define L_IO_FAULT_FEEDBACK "Protection triggered: unable to read a valid driver status"
+#define L_IO_FAULT_FEEDBACK "Protection triggered: brake acknowledgement interrupted"
 #define L_IO_FAULT_DISCONNECTED "Protection triggered: cannot reach the mount controller"
 #define L_IO_FAULT_STALE "Protection triggered: no driver status from the controller for over 1 second"
 #define L_IO_FAULT_OFF "Protection triggered: automatic locking was turned off manually"

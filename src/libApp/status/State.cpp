@@ -51,7 +51,8 @@ void State::pollSlow()
 {
   updateController();
 
-  status.update();
+  // 主控在线时由扩展自行处理待同步的关闭声明
+  if (status.update()) brake.syncDisabledMode();
 }
 
 void State::pollFast()

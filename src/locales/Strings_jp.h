@@ -754,7 +754,7 @@
 #define L_IO_BRAKE_RETRY "停止を再試行"
 #define L_IO_ACTION_REJECTED "条件未達、保護スイッチと新しい正常な ST 応答を確認してください"
 #define L_IO_FAULT_DRIVER "保護作動の理由：モータードライバーが故障を報告"
-#define L_IO_FAULT_FEEDBACK "保護作動の理由：有効なドライバー状態を取得できません"
+#define L_IO_FAULT_FEEDBACK "保護作動の理由：ブレーキ応答の途絶"
 #define L_IO_FAULT_DISCONNECTED "保護作動の理由：架台の主制御装置と通信できません"
 #define L_IO_FAULT_STALE "保護作動の理由：主制御装置から1秒以上ドライバー状態の応答がありません"
 #define L_IO_FAULT_OFF "保護作動の理由：自動ロックを手動で無効にしました"

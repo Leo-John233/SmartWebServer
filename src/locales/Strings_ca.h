@@ -753,7 +753,7 @@
 #define L_IO_BRAKE_RETRY "Reintenta l’aturada"
 #define L_IO_ACTION_REJECTED "Condicions no complertes; comproveu la protecció i una resposta ST recent i normal"
 #define L_IO_FAULT_DRIVER "Protecció activada: el controlador del motor ha indicat una fallada"
-#define L_IO_FAULT_FEEDBACK "Protecció activada: no es pot llegir un estat vàlid del controlador del motor"
+#define L_IO_FAULT_FEEDBACK "Protecció activada: s’ha interromput la confirmació del fre"
 #define L_IO_FAULT_DISCONNECTED "Protecció activada: no es pot contactar amb el controlador de la muntura"
 #define L_IO_FAULT_STALE "Protecció activada: el controlador no ha retornat l’estat del motor durant més d’1 segon"
 #define L_IO_FAULT_OFF "Protecció activada: s’ha desactivat manualment el bloqueig automàtic"

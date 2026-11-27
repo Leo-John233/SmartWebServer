@@ -755,7 +755,7 @@
 #define L_IO_BRAKE_RETRY "Reîncearcă oprirea"
 #define L_IO_ACTION_REJECTED "Condiții neîndeplinite; verificați protecția și un răspuns ST recent și normal"
 #define L_IO_FAULT_DRIVER "Protecție declanșată: driverul motorului raportează o defecțiune"
-#define L_IO_FAULT_FEEDBACK "Protecție declanșată: nu se poate citi o stare validă a driverului motorului"
+#define L_IO_FAULT_FEEDBACK "Protecție declanșată: confirmarea frânei a fost întreruptă"
 #define L_IO_FAULT_DISCONNECTED "Protecție declanșată: controlerul monturii nu poate fi contactat"
 #define L_IO_FAULT_STALE "Protecție declanșată: controlerul nu a returnat starea driverului de peste 1 secundă"
 #define L_IO_FAULT_OFF "Protecție declanșată: blocarea automată a fost dezactivată manual"

@@ -758,7 +758,7 @@
 #define L_IO_BRAKE_RETRY "停止重试"
 #define L_IO_ACTION_REJECTED "暂时无法操作，请稍后重试"
 #define L_IO_FAULT_DRIVER "保护触发原因：电机驱动报告故障"
-#define L_IO_FAULT_FEEDBACK "保护触发原因：未能读取有效的驱动状态"
+#define L_IO_FAULT_FEEDBACK "保护触发原因：抱闸回执中断"
 #define L_IO_FAULT_DISCONNECTED "保护触发原因：无法连接赤道仪主控"
 #define L_IO_FAULT_STALE "保护触发原因：主控超过1秒未返回驱动状态"
 #define L_IO_FAULT_OFF "保护触发原因：已手动关闭自动锁定"

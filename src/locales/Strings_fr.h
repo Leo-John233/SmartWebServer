@@ -755,7 +755,7 @@
 #define L_IO_BRAKE_RETRY "Réessayer l’arrêt"
 #define L_IO_ACTION_REJECTED "Conditions non remplies ; vérifier la protection et un retour ST récent et normal"
 #define L_IO_FAULT_DRIVER "Protection déclenchée : le pilote moteur signale un défaut"
-#define L_IO_FAULT_FEEDBACK "Protection déclenchée : impossible de lire un état valide du pilote moteur"
+#define L_IO_FAULT_FEEDBACK "Protection déclenchée : confirmation du frein interrompue"
 #define L_IO_FAULT_DISCONNECTED "Protection déclenchée : impossible de joindre le contrôleur de la monture"
 #define L_IO_FAULT_STALE "Protection déclenchée : aucun état du pilote reçu du contrôleur depuis plus de 1 seconde"
 #define L_IO_FAULT_OFF "Protection déclenchée : verrouillage automatique désactivé manuellement"

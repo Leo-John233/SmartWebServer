@@ -9,6 +9,11 @@ public:
   void begin(bool protection);
   void tick();
   void poll();
+  void syncDisabledMode() {
+    #if RA_BRAKE_PROTECTION == OFF && SWS_RA_BRAKE_PIN != OFF
+      if (!policy_.syncedOff()) poll();
+    #endif
+  }
   bool setProtection(bool enabled);
   bool unlockManually();
   bool resetFault();

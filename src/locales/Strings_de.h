@@ -763,7 +763,7 @@
 #define L_IO_BRAKE_RETRY "Stopp wiederholen"
 #define L_IO_ACTION_REJECTED "Bedingungen fehlen; Schutzschalter und frische normale ST-Rückmeldung prüfen"
 #define L_IO_FAULT_DRIVER "Schutz ausgelöst: Motortreiber meldet einen Fehler"
-#define L_IO_FAULT_FEEDBACK "Schutz ausgelöst: kein gültiger Motortreiberstatus lesbar"
+#define L_IO_FAULT_FEEDBACK "Schutz ausgelöst: Bremsenbestätigung unterbrochen"
 #define L_IO_FAULT_DISCONNECTED "Schutz ausgelöst: Montierungssteuerung nicht erreichbar"
 #define L_IO_FAULT_STALE "Schutz ausgelöst: seit über 1 Sekunde kein Treiberstatus von der Steuerung"
 #define L_IO_FAULT_OFF "Schutz ausgelöst: automatische Verriegelung wurde manuell abgeschaltet"

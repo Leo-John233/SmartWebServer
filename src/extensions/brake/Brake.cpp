@@ -19,6 +19,8 @@ void Brake::begin(bool protection) {
     return;
   #endif
   policy_.begin(!available(), protection, millis());
+  // 关闭模式借用原有状态轮询同步 无需创建抱闸任务
+  if (!available()) { started_ = true; return; }
   outputTask_ = tasks.add(20, 0, true, 1, pollBrakeOutput, "BrakeIO");
   if (!outputTask_) { startFailed_ = true; return; }
   task_ = tasks.add(0, 0, true, 4, pollBrakeLink, "BrakeLink");
@@ -82,14 +84,7 @@ void Brake::poll() {
   else policy_.miss(millis());
   servicing_ = false;
   if (promoted_) { tasks.setPriority(task_, 4); promoted_ = false; }
-  if (policy_.syncedOff()) {
-    applyOutput();
-    tasks.setPeriodMicros(task_, 0);
-    tasks.remove(outputTask_);
-    outputTask_ = 0;
-    return;
-  }
-  tick();
+  if (available()) tick();
 }
 
 bool Brake::setProtection(bool enabled) {

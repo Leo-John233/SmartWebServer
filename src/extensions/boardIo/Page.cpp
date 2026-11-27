@@ -2,6 +2,7 @@
 #include "View.h"
 #include "BoardIo.h"
 #include "../brake/Brake.h"
+#include "../../libApp/status/Status.h"
 #include "../ui/Template.h"
 
 static const char *brakeMessage() {
@@ -19,7 +20,8 @@ static const char *brakeMessage() {
 
 static const char *faultMessage() {
   const BrakePolicy &p = brake.policy();
-  if (!p.manual() && (p.lost() || p.status() == 4)) return L_IO_FAULT_DISCONNECTED;
+  if (!p.manual() && (p.lost() || p.status() == 4))
+    return status.onStepFound ? L_IO_FAULT_FEEDBACK : L_IO_FAULT_DISCONNECTED;
   return "";
 }
 

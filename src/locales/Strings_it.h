@@ -755,7 +755,7 @@
 #define L_IO_BRAKE_RETRY "Riprova l’arresto"
 #define L_IO_ACTION_REJECTED "Condizioni non soddisfatte; verificare protezione e riscontro ST recente e normale"
 #define L_IO_FAULT_DRIVER "Protezione attivata: il driver motore segnala un guasto"
-#define L_IO_FAULT_FEEDBACK "Protezione attivata: impossibile leggere uno stato valido del driver motore"
+#define L_IO_FAULT_FEEDBACK "Protezione attivata: conferma del freno interrotta"
 #define L_IO_FAULT_DISCONNECTED "Protezione attivata: impossibile contattare il controller della montatura"
 #define L_IO_FAULT_STALE "Protezione attivata: nessuno stato del driver dal controller da oltre 1 secondo"
 #define L_IO_FAULT_OFF "Protezione attivata: blocco automatico disattivato manualmente"

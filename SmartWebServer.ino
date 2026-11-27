@@ -179,16 +179,11 @@ void setup(void) {
     pinMode(LED_STATUS_PIN, OUTPUT);
   #endif
 
-  // 抱闸板先开放网页 离线时仍可手动松闸
+  // 先尝试原有串口协商 主控晚启动时由主循环继续发现
   onStep.serialBegin(SERIAL_BAUD_DEFAULT, discoverySwap);
   onStep.clearSerialChannel();
-  while (!probeMountSerial()) {
-    if (RA_BRAKE_PROTECTION == ON) {
-      lastSerialProbe = millis();
-      break;
-    }
-    delay(100);
-  }
+  probeMountSerial();
+  lastSerialProbe = millis();
 
   // ----------------------------------------------------------------------------------------
   // start the NV/EEPROM subsystem for settings storage
@@ -407,7 +402,7 @@ void setup(void) {
 
 void loop(void) {
   // 建链后沿用状态轮询的身份检查 正常运行不增加串口请求
-  if ((serialDiscoveryPending || status.serialDiscoveryNeeded()) &&
+  if ((serialDiscoveryPending || (!status.onStepFound && status.serialDiscoveryNeeded())) &&
       uint32_t(millis() - lastSerialProbe) >= 3000) {
     probeMountSerial();
     lastSerialProbe = millis();

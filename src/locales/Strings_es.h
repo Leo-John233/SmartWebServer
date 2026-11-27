@@ -753,7 +753,7 @@
 #define L_IO_BRAKE_RETRY "Reintentar parada"
 #define L_IO_ACTION_REJECTED "Condiciones no cumplidas; compruebe protección y respuesta ST reciente y normal"
 #define L_IO_FAULT_DRIVER "Protección activada: el controlador del motor informa de un fallo"
-#define L_IO_FAULT_FEEDBACK "Protección activada: no se puede leer un estado válido del controlador del motor"
+#define L_IO_FAULT_FEEDBACK "Protección activada: se interrumpió la confirmación del freno"
 #define L_IO_FAULT_DISCONNECTED "Protección activada: no se puede conectar con el controlador de la montura"
 #define L_IO_FAULT_STALE "Protección activada: el controlador no devuelve el estado del motor desde hace más de 1 segundo"
 #define L_IO_FAULT_OFF "Protección activada: el bloqueo automático se ha desactivado manualmente"
