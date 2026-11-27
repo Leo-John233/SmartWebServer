@@ -58,6 +58,7 @@ bool otaEnabled = false;
 #include "src/libApp/encoders/Encoders.h"
 #include "src/libApp/status/Status.h"
 #include "src/extensions/boardIo/BoardIo.h"
+#include "src/extensions/brake/Brake.h"
 
 #include "src/pages/Pages.h"
 
@@ -135,7 +136,7 @@ static bool probeMountSerial() {
 }
 
 void setup(void) {
-  boardIo.initPins();
+  brake.initPin();
   #if OPERATIONAL_MODE == WIFI
     WiFi.persistent(false);
     WiFi.disconnect();
@@ -309,7 +310,7 @@ void setup(void) {
   #if OPERATIONAL_MODE == WIFI
     // 网络页面通过独立接口读取状态、搜索 Wi-Fi 和提交连接设置
     registerPageHandler("/net-wifi", handleWifiNetwork);
-    if (boardIo.activityAvailable() || boardIo.brakeAvailable()) registerPageHandler("/board-io", handleBoardIo);
+    if (boardIo.activityAvailable() || brake.available()) registerPageHandler("/board-io", handleBoardIo);
   #endif
 
   registerPageHandler("/", handleRoot);
@@ -375,6 +376,7 @@ void setup(void) {
 
   state.init();
   boardIo.begin();
+  brake.begin(boardIo.protectionSetting());
 
   VF("MSG: Setup, starting cmd channel polling"); // 启动命令通道轮询
   VF(" task (rate 5ms priority 2)... ");
