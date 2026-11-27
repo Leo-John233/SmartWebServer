@@ -58,6 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (pending) return;
       const enabled = button.dataset.selected !== 'true';
       if (button.dataset.setting === 'protection' && !enabled && !confirm(controls.dataset.confirm)) return;
+      if (button.dataset.action === 'manual-unlock' && !confirm(controls.dataset.manualConfirm)) return;
       pending = true;
       window.swsPendingCommands = (window.swsPendingCommands || 0) + 1;
       buttons.forEach((b) => b.disabled = true);
@@ -94,7 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
 )IO";
 
 const char html_board_io_begin[] PROGMEM =
-  "<section class='sws-io-controls' data-confirm=\"" L_IO_BRAKE_OFF_CONFIRM "\" data-error=\"" L_IO_SAVE_FAILED "\" data-not-ready=\"" L_IO_ACTION_REJECTED "\">";
+  "<section class='sws-io-controls' data-confirm=\"" L_IO_BRAKE_OFF_CONFIRM "\" data-manual-confirm=\"" L_IO_BRAKE_MANUAL_CONFIRM "\" data-error=\"" L_IO_SAVE_FAILED "\" data-not-ready=\"" L_IO_ACTION_REJECTED "\">";
 const char html_board_io_activity[] PROGMEM =
   "<div class='sws-io-control'><h3>" L_IO_ACTIVITY_TITLE "</h3>"
   "<button type='button' id='sws-io-activity' class='sws-switch' role='switch' aria-label=\"" L_IO_ACTIVITY_TITLE "\" aria-checked='%s' data-selected='%s' data-setting='activity'></button>"
@@ -108,4 +109,4 @@ const char html_board_io_brake[] PROGMEM =
   "<div id='sws-io-brake-state' class='sws-io-status' role='status'>%s</div>"
   "<div id='sws-io-fault' class='sws-io-fault'>%s</div></div>"
   "<div class='sws-setting-actions'><button type='button' data-action='manual-unlock'>" L_IO_BRAKE_MANUAL "</button></div></div>"
-  "<div id='sws-io-retry-stop' class='sws-io-actions sws-setting-actions' data-selected='%s'><button type='button' data-action='retry-stop'>" L_IO_BRAKE_RETRY "</button></div></div>";
+  "<div id='sws-io-retry-stop' class='sws-io-actions sws-setting-actions' data-selected='%s'><button type='button' data-action='reset'>" L_IO_BRAKE_RESET "</button></div></div>";
