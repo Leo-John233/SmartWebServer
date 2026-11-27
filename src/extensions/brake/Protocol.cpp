@@ -8,15 +8,13 @@ static int hexDigit(char c) {
 
 bool parseBrakeReply(const char *text, BrakeReply &reply) {
   if (!text) return false;
-  for (int i = 0; i < 6; ++i) if (!text[i]) return false;
-  if (text[6]) return false;
-  const int a = hexDigit(text[0]), b = hexDigit(text[1]);
-  const int c = hexDigit(text[4]), d = hexDigit(text[5]);
-  if (a < 0 || b < 0 || c < 0 || d < 0 || (a == 0 && b == 0) ||
-      (text[2] != '0' && text[2] != '1') || text[3] < '0' || text[3] > '5') return false;
-  reply.token = uint8_t(a * 16 + b);
-  reply.target = text[2] == '1';
-  reply.status = uint8_t(text[3] - '0');
+  for (int i = 0; i < 4; ++i) if (!text[i]) return false;
+  if (text[4]) return false;
+  const int c = hexDigit(text[2]), d = hexDigit(text[3]);
+  if (c < 0 || d < 0 || (text[0] != '0' && text[0] != '1') ||
+      text[1] < '0' || text[1] > '5') return false;
+  reply.target = text[0] == '1';
+  reply.status = uint8_t(text[1] - '0');
   reply.driver = uint8_t(c * 16 + d);
   return true;
 }
@@ -29,8 +27,7 @@ void BrakePolicy::begin(bool nativeOff, bool protection, uint32_t now) {
 }
 
 void BrakePolicy::changeMode() {
-  token_ = 0;
-  synchronizing_ = true;
+  driverSeen_ = false;
   resetRequested_ = false;
   resetWaiting_ = false;
   attempted_ = false;
@@ -39,6 +36,8 @@ void BrakePolicy::changeMode() {
 
 void BrakePolicy::setProtection(bool enabled) {
   if (protection_ == enabled && !manual_) return;
+  // 故障中手动松闸后返回自动模式 先确保最后一次发送已超过主控许可期限
+  if (manual_ && lost_) guarding_ = true;
   protection_ = enabled;
   manual_ = false;
   changeMode();
@@ -52,7 +51,7 @@ void BrakePolicy::unlockManually() {
 }
 
 bool BrakePolicy::requestReset() {
-  if (nativeOff_ || manual_ || !protection_ || !fault() || !token_ || synchronizing_ || resetRequested_ || resetWaiting_) return false;
+  if (nativeOff_ || manual_ || !protection_ || !fault() || !driverSeen_ || guarding_ || resetRequested_ || resetWaiting_) return false;
   resetRequested_ = true;
   attempted_ = false;
   return true;
@@ -60,51 +59,42 @@ bool BrakePolicy::requestReset() {
 
 uint32_t BrakePolicy::interval() const {
   if (lost_ || misses_ >= 3) return NormalMs;
-  return misses_ || synchronizing_ ? RetryMs : NormalMs;
+  return misses_ || !driverSeen_ ? RetryMs : NormalMs;
 }
 
 bool BrakePolicy::due(uint32_t now) const {
-  return !syncedOff_ && (!attempted_ || uint32_t(now - lastAttempt_) >= interval());
+  return !syncedOff_ && !guarding_ && (!attempted_ || uint32_t(now - lastAttempt_) >= interval());
 }
 
 bool BrakePolicy::overdue(uint32_t now) const {
   return due(now) && (!attempted_ || uint32_t(now - lastAttempt_) >= interval() + (interval() == RetryMs ? 40 : 100));
 }
 
-char BrakePolicy::prepare(uint8_t &ack, uint32_t now) {
+char BrakePolicy::prepare(uint32_t now) {
   sentMode_ = nativeOff_ ? 'X' : resetRequested_ ? 'R' : manual_ ? 'H' : protection_ ? 'A' : 'D';
   if (sentMode_ == 'R') resetWaiting_ = true;
   resetRequested_ = false;
-  sentAck_ = ack = token_;
   attempted_ = true;
   lastAttempt_ = now;
   return sentMode_;
 }
 
 void BrakePolicy::miss(uint32_t now) {
-  token_ = 0;
-  synchronizing_ = true;
+  lastTxEnd_ = now;
+  unconfirmedTx_ = true;
   driverSeen_ = false;
+  if (sentMode_ == 'R') resetWaiting_ = false;
   if (misses_ != 255) ++misses_;
   tick(now);
 }
 
 void BrakePolicy::receive(const BrakeReply &reply, uint32_t now) {
-  // 只有预期的下一令牌证明本次回执被主控接收
-  const uint8_t expected = sentAck_ == 255 ? 1 : uint8_t(sentAck_ + 1);
-  if (!reply.token || (sentAck_ && reply.token != expected)) {
-    miss(now);
-    return;
-  }
-  token_ = reply.token;
-  // 同步回复本身不能证明双向通信，也不能刷新失联期限
-  if (!sentAck_) return;
   misses_ = 0;
   lastValid_ = now;
+  unconfirmedTx_ = false;
   driver_ = reply.driver;
   driverSeen_ = true;
   driverAt_ = now;
-  synchronizing_ = false;
   status_ = reply.status;
   if (nativeOff_) {
     released_ = true;
@@ -121,15 +111,18 @@ void BrakePolicy::receive(const BrakeReply &reply, uint32_t now) {
 }
 
 void BrakePolicy::tick(uint32_t now, bool identityLost) {
-  if (identityLost) {
-    // 身份恢复失败后重新同步令牌 不延长主控的运动许可
-    token_ = 0;
-    synchronizing_ = true;
+  if (!nativeOff_ && (!lost_ || manual_) && (identityLost || misses_ >= 3)) {
+    // 触发后保持静默 直到主控的步进许可可以过期
+    guarding_ = true;
     driverSeen_ = false;
   }
-  if (!nativeOff_ && !manual_ && !lost_ && (identityLost || misses_ >= 3) && uint32_t(now - lastValid_) >= LinkGuardMs) {
+  if (!nativeOff_ && !manual_ && guarding_ && uint32_t(now - lastValid_) >= LinkGuardMs &&
+      (!unconfirmedTx_ || uint32_t(now - lastTxEnd_) >= QuietGuardMs)) {
     lost_ = true;
     released_ = false;
+    guarding_ = false;
+    resetRequested_ = resetWaiting_ = false;
+    attempted_ = false;
   }
 }
 

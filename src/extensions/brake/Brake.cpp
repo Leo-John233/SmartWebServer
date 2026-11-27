@@ -70,21 +70,22 @@ void Brake::poll() {
     return;
   }
   servicing_ = true;
-  uint8_t ack;
-  const char mode = policy_.prepare(ack, millis());
+  const char mode = policy_.prepare(millis());
   #if SWS_RA_BRAKE_PIN != OFF
     const int readback = digitalRead(SWS_RA_BRAKE_PIN) == HIGH ? 1 : 0;
   #else
     const int readback = 1;
   #endif
-  char command[12], response[80];
-  snprintf(command, sizeof(command), ":GXb%c%d%02X#", mode, readback, unsigned(ack));
+  char command[9], response[80];
+  snprintf(command, sizeof(command), ":GXb%c%d#", mode, readback);
   const bool received = onStep.processCommand(command, response, 200);
   BrakeReply parsed;
   const size_t length = strlen(response);
-  if (received && length && response[length - 1] == '#') response[length - 1] = 0;
-  if (received && parseBrakeReply(response, parsed)) policy_.receive(parsed, millis());
-  else policy_.miss(millis());
+  if (received && length && response[length - 1] == '#') {
+    response[length - 1] = 0;
+    if (parseBrakeReply(response, parsed)) policy_.receive(parsed, millis());
+    else policy_.miss(millis());
+  } else policy_.miss(millis());
   servicing_ = false;
   if (promoted_) { tasks.setPriority(task_, 4); promoted_ = false; }
   if (available()) tick();
