@@ -1,6 +1,7 @@
 #include "Brake.h"
 #include "../../lib/tasks/OnTask.h"
 #include "../../libApp/cmd/Cmd.h"
+#include "../../libApp/status/Status.h"
 
 Brake brake;
 static void pollBrakeOutput() { brake.tick(); }
@@ -50,8 +51,10 @@ void Brake::updateTask() {
 void Brake::tick() {
   if (!started_ || servicing_) return;
   const uint32_t now = millis();
-  policy_.tick(now);
+  const bool identityLost = status.identityRecoveryFailed();
+  policy_.tick(now, identityLost);
   applyOutput();
+  if (identityLost) return;
   updateTask();
   if (policy_.due(now)) {
     if (policy_.overdue(now) && !promoted_) { tasks.setPriority(task_, 1); promoted_ = true; }
@@ -62,7 +65,7 @@ void Brake::tick() {
 void Brake::poll() {
   if (!started_) return;
   kicked_ = false;
-  if (servicing_ || !policy_.due(millis())) {
+  if (servicing_ || status.identityRecoveryFailed() || !policy_.due(millis())) {
     if (promoted_) { tasks.setPriority(task_, 4); promoted_ = false; }
     return;
   }

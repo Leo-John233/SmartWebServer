@@ -120,8 +120,14 @@ void BrakePolicy::receive(const BrakeReply &reply, uint32_t now) {
   if (reply.status != 5 && (!reply.target || !lost_)) released_ = reply.target;
 }
 
-void BrakePolicy::tick(uint32_t now) {
-  if (!nativeOff_ && !manual_ && !lost_ && misses_ >= 3 && uint32_t(now - lastValid_) >= LinkGuardMs) {
+void BrakePolicy::tick(uint32_t now, bool identityLost) {
+  if (identityLost) {
+    // 身份恢复失败后重新同步令牌 不延长主控的运动许可
+    token_ = 0;
+    synchronizing_ = true;
+    driverSeen_ = false;
+  }
+  if (!nativeOff_ && !manual_ && !lost_ && (identityLost || misses_ >= 3) && uint32_t(now - lastValid_) >= LinkGuardMs) {
     lost_ = true;
     released_ = false;
   }

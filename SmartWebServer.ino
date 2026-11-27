@@ -102,45 +102,6 @@ void pollCmdSvr() {
   #endif
 }
 
-// 仅在发现主控时切换波特率和串口引脚
-static int discoverySwap = SERIAL_SWAP == AUTO ? AUTO_OFF : SERIAL_SWAP;
-static uint32_t discoveryIndex = 0;
-static uint32_t lastSerialProbe = 0;
-static bool serialDiscoveryPending = true;
-
-static bool probeMountSerial() {
-  char reply[80];
-  if (status.identifyController(reply)) {
-    // 已协商的端口仍能识别主控时直接继续通信
-    if (!serialDiscoveryPending) return true;
-    long baud = SERIAL_BAUD;
-    if (SERIAL_BAUD != SERIAL_BAUD_DEFAULT) {
-      SERIAL_ONSTEP.print(":GB#");
-      char limit = 0;
-      if (SERIAL_ONSTEP.readBytes(&limit, 1) != 1) return false;
-      if (limit == '4' && baud > 19200) baud = 19200;
-      SERIAL_ONSTEP.print(onStep.highSpeedCommsStr(baud));
-      char accepted = 0;
-      if (SERIAL_ONSTEP.readBytes(&accepted, 1) != 1 || accepted != '1') return false;
-      onStep.serialBegin(baud, discoverySwap);
-    }
-    #if DEBUG == REMOTE
-      debugRemoteConnected = true;
-    #endif
-    serialDiscoveryPending = false;
-    return true;
-  }
-  if (!status.serialDiscoveryNeeded()) return false;
-  const long rates[] = {SERIAL_BAUD_DEFAULT, SERIAL_BAUD, 19200};
-  if (++discoveryIndex % 3 == 0 && SERIAL_SWAP == AUTO) {
-    discoverySwap = discoverySwap == AUTO_OFF ? AUTO_ON : AUTO_OFF;
-  }
-  onStep.serialBegin(rates[discoveryIndex % 3], discoverySwap);
-  status.resetIdentityMisses();
-  serialDiscoveryPending = true;
-  return false;
-}
-
 void setup(void) {
   brake.initPin();
   #if OPERATIONAL_MODE == WIFI
@@ -179,11 +140,63 @@ void setup(void) {
     pinMode(LED_STATUS_PIN, OUTPUT);
   #endif
 
-  // 先尝试原有串口协商 主控晚启动时由主循环继续发现
-  onStep.serialBegin(SERIAL_BAUD_DEFAULT, discoverySwap);
+  // 尝试连接 OnStep 主控
+  int serialSwap = OFF;
+  serialSwap = SERIAL_SWAP;
+  if (serialSwap == AUTO) serialSwap = AUTO_OFF;
+
+  long serial_baud = SERIAL_BAUD;
+  onStep.serialBegin(SERIAL_BAUD_DEFAULT, serialSwap); // 以默认波特率启动串口
+  uint8_t tb = 1;
+Again:
+  VLF("MSG: Clearing serial channel");
   onStep.clearSerialChannel();
-  probeMountSerial();
-  lastSerialProbe = millis();
+
+  // 寻找 OnStep 信号
+  VLF("MSG: Attempting to contact OnStep");
+  SERIAL_ONSTEP.print(":GVP#"); delay(100); // 发送查询产品命令
+  String s = SERIAL_ONSTEP.readString();
+  if (s == "On-Step#") {
+    // 如果配置了不止一种波特率 (也就是想要高速通讯)
+    if (SERIAL_BAUD != SERIAL_BAUD_DEFAULT) {
+      // 获取 OnStep 支持的最快波特率，Mega2560 推荐返回 '4' 代表 19200
+      SERIAL_ONSTEP.print(":GB#");
+      delay(100);
+      if (SERIAL_ONSTEP.available() != 1) { onStep.serialRecvFlush(); goto Again; }
+      if (SERIAL_ONSTEP.read() == '4' && serial_baud > 19200) serial_baud = 19200;
+      // 设置更快的波特率
+      SERIAL_ONSTEP.print(onStep.highSpeedCommsStr(serial_baud)); delay(100);
+      if (SERIAL_ONSTEP.available() != 1) { onStep.serialRecvFlush(); goto Again;
+      }
+      if (SERIAL_ONSTEP.read() != '1') goto Again;
+    }
+
+    // 一切就绪，只需更改本地波特率以匹配 OnStep
+    onStep.serialBegin(serial_baud, serialSwap);
+    #if DEBUG == REMOTE
+      debugRemoteConnected = true;
+    #endif
+
+    VLF("MSG: OnStep Connection established"); // 连接建立成功
+  } else {
+    if (DEBUG == ON || DEBUG == VERBOSE) { VF("MSG: No valid reply found ("); V(s); VL(")");
+    }
+    #if LED_STATUS == ON
+      digitalWrite(LED_STATUS_PIN, LED_STATUS_OFF_STATE);
+    #endif
+    // 没有收到有效回复，尝试切换波特率和/或交换串口引脚 (Swap)
+    onStep.serialRecvFlush();
+    tb++;
+    // 循环尝试不同的组合：默认/交换引脚，默认/高速波特率
+    if (tb == 16) { tb = 1; if (serialSwap == AUTO_OFF) serialSwap = AUTO_ON;
+    else if (serialSwap == AUTO_ON) serialSwap = AUTO_OFF; }
+    if (tb == 1) onStep.serialBegin(SERIAL_BAUD_DEFAULT, serialSwap);
+    if (tb == 6) onStep.serialBegin(serial_baud, serialSwap);
+    if (tb == 11) { if (SERIAL_BAUD_DEFAULT == 9600) { onStep.serialBegin(19200, serialSwap);
+    } else tb = 15; }
+    goto Again; // 重试
+  }
+  onStep.clearSerialChannel();
 
   // ----------------------------------------------------------------------------------------
   // start the NV/EEPROM subsystem for settings storage
@@ -401,12 +414,6 @@ void setup(void) {
 }
 
 void loop(void) {
-  // 建链后沿用状态轮询的身份检查 正常运行不增加串口请求
-  if ((serialDiscoveryPending || (!status.onStepFound && status.serialDiscoveryNeeded())) &&
-      uint32_t(millis() - lastSerialProbe) >= 3000) {
-    probeMountSerial();
-    lastSerialProbe = millis();
-  }
   #if OPERATIONAL_MODE == WIFI
     // 逐步处理扫描和连接，避免等待路由器时阻塞设备的其他任务
     pollWifiNetwork();

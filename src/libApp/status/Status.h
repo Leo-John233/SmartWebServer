@@ -43,8 +43,7 @@ class Status {
   public:
     bool update();
     bool identifyController(char *reply);
-    bool serialDiscoveryNeeded() const { return identityMisses >= 3; }
-    void resetIdentityMisses() { identityMisses = 0; }
+    bool identityRecoveryFailed() const { return identityMisses >= 3; }
 
     inline bool getProduct(char product[]) { if (!mountFound) return false; else { strcpy(product, id); return true; } }
     inline bool getVersionStr(char version[]) { if (!mountFound) return false; else { strcpy(version, ver); return true; } }

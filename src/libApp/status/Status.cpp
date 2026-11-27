@@ -13,11 +13,11 @@
 
 #include "Status.h"
 
-// 只统计当前端口的产品识别结果 业务查询失败不参与端口切换
+// 只统计当前端口的产品识别结果 业务查询失败不计作身份恢复失败
 bool Status::identifyController(char *reply) {
   const bool found = onStep.command(":GVP#", reply) && strstr(reply, "On-Step");
   if (found) identityMisses = 0;
-  else if (!serialDiscoveryNeeded()) ++identityMisses;
+  else if (!identityRecoveryFailed()) ++identityMisses;
   return found;
 }
 

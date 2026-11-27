@@ -23,7 +23,7 @@ public:
   char prepare(uint8_t &ack, uint32_t now);
   void receive(const BrakeReply &reply, uint32_t now);
   void miss(uint32_t now);
-  void tick(uint32_t now);
+  void tick(uint32_t now, bool identityLost = false);
   bool released() const { return released_; }
   bool protection() const { return protection_; }
   bool manual() const { return manual_; }
