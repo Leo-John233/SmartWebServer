@@ -13,6 +13,14 @@
 
 #include "Status.h"
 
+// 只统计当前端口的产品识别结果 业务查询失败不参与端口切换
+bool Status::identifyController(char *reply) {
+  const bool found = onStep.command(":GVP#", reply) && strstr(reply, "On-Step");
+  if (found) identityMisses = 0;
+  else if (!serialDiscoveryNeeded()) ++identityMisses;
+  return found;
+}
+
 bool Status::update()
 {
   char result[80] = "";
@@ -23,7 +31,7 @@ bool Status::update()
     rotatorFound = SD_UNKNOWN;
     auxiliaryFound = SD_UNKNOWN;
 
-    if (!onStep.command(":GVP#", result) || result[0] == 0 || !strstr(result, "On-Step")) {
+    if (!identifyController(result)) {
       onStepFound = false;
       return false;
     } Y;
@@ -159,7 +167,7 @@ bool Status::update()
         } else onStepFound = false;
       } else onStepFound = false;
     } else {
-      if (!onStep.command(":GVP#", result) || result[0] == 0 || !strstr(result, "On-Step")) onStepFound = false;
+      if (!identifyController(result)) onStepFound = false;
       Y;
     }
   }

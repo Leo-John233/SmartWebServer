@@ -105,14 +105,14 @@ void pollCmdSvr() {
 // 仅在发现主控时切换波特率和串口引脚
 static int discoverySwap = SERIAL_SWAP == AUTO ? AUTO_OFF : SERIAL_SWAP;
 static uint32_t discoveryIndex = 0;
-static uint32_t nextSerialProbe = 0;
-static bool serialDiscoveryPending = false;
+static uint32_t lastSerialProbe = 0;
+static bool serialDiscoveryPending = true;
 
 static bool probeMountSerial() {
-  const long rates[] = {SERIAL_BAUD_DEFAULT, SERIAL_BAUD, 19200};
-  if (discoveryIndex) onStep.serialBegin(rates[discoveryIndex % 3], discoverySwap);
   char reply[80];
-  if (onStep.processCommand(":GVP#", reply, 200) && !strcmp(reply, "On-Step#")) {
+  if (status.identifyController(reply)) {
+    // 已协商的端口仍能识别主控时直接继续通信
+    if (!serialDiscoveryPending) return true;
     long baud = SERIAL_BAUD;
     if (SERIAL_BAUD != SERIAL_BAUD_DEFAULT) {
       SERIAL_ONSTEP.print(":GB#");
@@ -127,11 +127,17 @@ static bool probeMountSerial() {
     #if DEBUG == REMOTE
       debugRemoteConnected = true;
     #endif
+    serialDiscoveryPending = false;
     return true;
   }
+  if (!status.serialDiscoveryNeeded()) return false;
+  const long rates[] = {SERIAL_BAUD_DEFAULT, SERIAL_BAUD, 19200};
   if (++discoveryIndex % 3 == 0 && SERIAL_SWAP == AUTO) {
     discoverySwap = discoverySwap == AUTO_OFF ? AUTO_ON : AUTO_OFF;
   }
+  onStep.serialBegin(rates[discoveryIndex % 3], discoverySwap);
+  status.resetIdentityMisses();
+  serialDiscoveryPending = true;
   return false;
 }
 
@@ -178,8 +184,7 @@ void setup(void) {
   onStep.clearSerialChannel();
   while (!probeMountSerial()) {
     if (RA_BRAKE_PROTECTION == ON) {
-      serialDiscoveryPending = true;
-      nextSerialProbe = millis() + 3000;
+      lastSerialProbe = millis();
       break;
     }
     delay(100);
@@ -401,12 +406,11 @@ void setup(void) {
 }
 
 void loop(void) {
-  // 主控单独重启后可能回到默认波特率
-  if ((serialDiscoveryPending || brake.needsSerialRecovery()) &&
-      (int32_t)(millis() - nextSerialProbe) >= 0) {
-    const bool found = probeMountSerial();
-    if (found) serialDiscoveryPending = false;
-    nextSerialProbe = millis() + (found ? 8000 : 3000);
+  // 建链后沿用状态轮询的身份检查 正常运行不增加串口请求
+  if ((serialDiscoveryPending || status.serialDiscoveryNeeded()) &&
+      uint32_t(millis() - lastSerialProbe) >= 3000) {
+    probeMountSerial();
+    lastSerialProbe = millis();
   }
   #if OPERATIONAL_MODE == WIFI
     // 逐步处理扫描和连接，避免等待路由器时阻塞设备的其他任务

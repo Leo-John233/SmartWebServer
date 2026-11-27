@@ -19,7 +19,6 @@ public:
   bool requestReset();
   bool due(uint32_t now) const;
   bool overdue(uint32_t now) const;
-  bool needsSerialRecovery(uint32_t now) const { return !syncedOff_ && misses_ >= 3 && uint32_t(now - lastValid_) >= LinkGuardMs; }
   uint32_t interval() const;
   char prepare(uint8_t &ack, uint32_t now);
   void receive(const BrakeReply &reply, uint32_t now);

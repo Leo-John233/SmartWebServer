@@ -42,6 +42,9 @@ typedef struct Features {
 class Status {
   public:
     bool update();
+    bool identifyController(char *reply);
+    bool serialDiscoveryNeeded() const { return identityMisses >= 3; }
+    void resetIdentityMisses() { identityMisses = 0; }
 
     inline bool getProduct(char product[]) { if (!mountFound) return false; else { strcpy(product, id); return true; } }
     inline bool getVersionStr(char version[]) { if (!mountFound) return false; else { strcpy(version, ver); return true; } }
@@ -122,6 +125,7 @@ class Status {
     features feature[8];
 
   private:
+    byte identityMisses = 0;
     void mountScan();
     void focuserScan();
     void rotatorScan();

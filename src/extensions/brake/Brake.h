@@ -16,7 +16,6 @@ public:
   bool ownsPin(int pin) const { return pin >= 0 && pin == SWS_RA_BRAKE_PIN; }
   bool started() const { return started_; }
   bool startFailed() const { return startFailed_; }
-  bool needsSerialRecovery() const { return started_ && policy_.needsSerialRecovery(millis()); }
   const BrakePolicy &policy() const { return policy_; }
 
 private:
