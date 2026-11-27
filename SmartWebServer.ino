@@ -102,7 +102,7 @@ void pollCmdSvr() {
   #endif
 }
 
-// 仅在启动协商期间切换波特率和串口引脚
+// 仅在发现主控时切换波特率和串口引脚
 static int discoverySwap = SERIAL_SWAP == AUTO ? AUTO_OFF : SERIAL_SWAP;
 static uint32_t discoveryIndex = 0;
 static uint32_t nextSerialProbe = 0;
@@ -401,9 +401,12 @@ void setup(void) {
 }
 
 void loop(void) {
-  if (serialDiscoveryPending && (int32_t)(millis() - nextSerialProbe) >= 0) {
-    serialDiscoveryPending = !probeMountSerial();
-    nextSerialProbe = millis() + 3000;
+  // 主控单独重启后可能回到默认波特率
+  if ((serialDiscoveryPending || brake.needsSerialRecovery()) &&
+      (int32_t)(millis() - nextSerialProbe) >= 0) {
+    const bool found = probeMountSerial();
+    if (found) serialDiscoveryPending = false;
+    nextSerialProbe = millis() + (found ? 8000 : 3000);
   }
   #if OPERATIONAL_MODE == WIFI
     // 逐步处理扫描和连接，避免等待路由器时阻塞设备的其他任务
