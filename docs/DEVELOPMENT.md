@@ -96,9 +96,9 @@ arduino-cli compile --clean --jobs 1 --warnings all --fqbn esp32:esp32:esp32 .
 
 ### 页面加载与状态刷新
 
-Wi-Fi 页面通过带内容哈希的 `/sws.css?v=...` 和 `/sws.js?v=...` 引用公共样式与脚本。固件从 Flash 直接发送预压缩 Gzip 数据，带固定长度及一年不可变缓存。页面专用样式、脚本及本地化文案仍随 HTML 输出
+Wi-Fi 页面通过 `/sws.css?v=...` 和 `/sws.js?v=...` 从 Flash 加载公共样式与脚本的原文。修改 `Styles.h` 或 `Controls.h` 后可以直接在 Arduino IDE 编译。固件启动时对两段已展开的正文按字计算一次 32 位内容哈希，并用八位十六进制版本拼接引用。引用的固定片段也保存在 Flash
 
-支持 Gzip 的客户端在首次访问时下载两个资源，之后由浏览器缓存复用。未声明接受 Gzip 或声明 `gzip;q=0` 的客户端收到完整内联页面。此类客户端直接请求资源地址时收到 HTTP 406。改动公共模板后执行 `python src/extensions/ui/generate-assets.py`，可用 `--check` 校验生成结果
+路由返回固定长度与 UTF-8 类型，版本匹配时允许一年不可变缓存，其余版本使用 `no-cache`。正文逐段发送，每段最多 2048 B，块间让出调度。ESP8266 继续通过现有写入检查，在短写后立即结束响应。页面专用资源和 `data-*` 本地化提示随 HTML 发送，非 Wi-Fi 页面复用相同原文并补齐内联标签
 
 - 完整样式位于正文前，导航先输出，界面增强脚本随后输出
 - 内联资源通过共用缓冲发送，单段不超过 1024 字节
@@ -121,28 +121,28 @@ ESP8266 HTTP 包装沿用 SDK 的连接状态机，空请求槽和响应后的�
 | 响应后连接未被客户端关闭 | 2040 ms | 140 ms |
 | 半开连接持续无写入进展 | 60016 ms，继续写 12 次 | 1501 ms，首次失败后关闭 |
 
-首页测量由 `0fdfdc02` 和当前 C++ 渲染处理同一组模拟主控数据，数据量为 HTTP 正文字节，不含 TCP/HTTP 头。首次访问包含 8265 B CSS 和 2580 B JS，两项各发送一次
+首页测量使用同一组模拟主控数据，统计 HTTP 正文。原文首次下载包含 39278 B CSS 和 7629 B JS，HTML 非空发送 314 次
 
-| 首页访问 | 基线正文 | 当前正文 | HTML 非空发送次数 |
+| 首页访问 | `0fdfdc02` 内联 | `b117c99b` Gzip 资源 | 当前原文资源 |
 | --- | ---: | ---: | ---: |
-| 首次访问 | 122997 B | 87547 B | 361 → 315 |
-| 资源命中缓存 | 122997 B | 76702 B | 361 → 315 |
+| 首次访问 | 122997 B | 87547 B | 123214 B |
+| 资源命中缓存 | 122997 B | 76702 B | 76307 B |
 
-本机 Edge 验证无缓存与有缓存下的首页，覆盖 390 px 和 1440 px。解压公共 CSS 并代入固件配色后，与基线内联 CSS 一致。十种语言设置均通过页面渲染与缓存脚本的本地化提示检查。SDK 调度模拟、固定数据渲染与浏览器验证均为软件测量，待实板 STA 冷启动和持续访问压测验证真实传输与任务调度
+本机 Edge 验证无缓存与有缓存下的首页，覆盖 390 px 和 1440 px。外部 CSS 正文与原内联 CSS 一致，十种语言设置通过页面渲染与缓存脚本的本地化提示检查。调度时序与连续短写均在主机模拟中核对，Flash 冷读时的启动哈希耗时和真实无线传输仍待实板测量
 
-24 项当前专项检查通过，覆盖 HTTP 传输、STA 与 AP 回退、网页配网、页面模板与取消、抱闸协议与 GPIO、交互、缓存与多语言。十种语言的 600 个 AJAX 响应与串口查询序列和 `0fdfdc02` 一致。OnStepX `1908505` 的完整迁移和跨板抱闸联测通过
+25 项当前专项检查经复测通过，覆盖 HTTP 传输、资源哈希与缓存策略、STA 与 AP 回退、网页配网、页面模板与取消、抱闸协议与 GPIO、手动解锁和十种语言。十种语言的 600 个 AJAX 响应与串口查询序列和 `0fdfdc02` 一致。OnStepX `1908505` 的完整迁移和跨板抱闸联测通过
 
 历史综合脚本的 74 项初次运行中，45 项通过、6 项生成报告、23 项失败。七项旧抱闸夹具失败也在 `0fdfdc02` 复现。对齐当前基线后，AJAX、轴配置页取消和网络页传输三项已通过复测。详细日志保存在 `tests/output/sta-http-final/`
 
 | 固件 | 程序字节 | 静态 RAM 字节 |
 | --- | ---: | ---: |
-| ESP8266 2.4.2 nodemcuv2 抱闸 ON | 645152 | 50380 |
-| ESP8266 2.4.2 nodemcuv2 抱闸 OFF | 642268 | 50336 |
-| ESP32 2.0.14-cn esp32:esp32:esp32 | 1197705 | 52900 |
+| ESP8266 2.4.2 nodemcuv2 抱闸 ON | 633184 | 50404 |
+| ESP8266 2.4.2 nodemcuv2 抱闸 OFF | 630284 | 50360 |
+| ESP32 2.0.14-cn esp32:esp32:esp32 | 1185305 | 52916 |
 
-两份 ESP8266 使用 `--clean --jobs 1 --warnings all`。ESP32 使用 `--warnings all`。构建核对了各副本的 462 个固件输入，ESP8266 OFF 副本只覆盖根配置中的抱闸开关。活动灯轮询的定义和调用使用同一引脚编译条件，修复 ESP32 活动灯关闭时的未使用函数构建错误。已知的 ESP8266 `StateMount.cpp` 符号比较和 ESP32 SDK `esp32-hal-uart.c` 返回值警告仍存在
+两份 ESP8266 使用 `--clean --jobs 1 --warnings all`。ESP32 使用 `--warnings all`。各副本核对 461 个固件输入，ESP8266 OFF 副本仅覆盖抱闸开关。构建与测试记录保存在 `tests/output/sta-raw-assets/`
 
-ESP8266 ON 静态 RAM 较基线 50404 B 少 24 B。ELF 中两个 Gzip 数组均位于 Flash 的 `.irom0.text`
+ESP8266 ON 程序较 Gzip 基线少 11968 B，静态 RAM 为 50404 B。ELF 显示两段正文位于 Flash 的 `.irom0.text`，两个九字节版本缓冲位于 `.bss`
 
 ## 网页配网
 
@@ -278,7 +278,7 @@ node demo/server.cjs
 | 模板输出与首屏 | `node tests/page-template.cjs` 和 `node tests/native-first-paint.cjs` |
 | STA HTTP 队列与写超时 | `node tests/http-head-of-line-audit.cjs`、`node tests/page-write-timeout-audit.cjs` |
 | STA 初始化与 AP 回退 | `node tests/wifi-init-order.cjs` |
-| 首页正文、Gzip 与缓存 | `node tests/page-send-metrics.cjs`、`node tests/cached-assets-browser.cjs` |
+| 首页正文、资源版本与缓存 | `node tests/page-send-metrics.cjs`、`node tests/cached-assets-browser.cjs` |
 | 导航与状态轮询 | `node tests/native-navigation.cjs` 和 `node tests/page-performance.cjs` |
 | 配网后端与连接历史 | `node tests/network-wifi-backend.cjs` 和 `node tests/network-wifi-history.cjs` |
 | 配网界面与提示 | `node tests/network-wifi-ui.cjs <输出目录>` 和 `node tests/network-feedback.cjs` |

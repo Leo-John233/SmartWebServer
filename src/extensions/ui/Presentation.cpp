@@ -4,50 +4,56 @@
 #include "../../lib/tasks/OnTask.h"
 
 #if OPERATIONAL_MODE == WIFI
-  #include "Assets.generated.h"
+static char cssVersion[9];
+static char jsVersion[9];
 
-static const char cssLink[] PROGMEM = "<link rel='stylesheet' href='" SWS_CSS_URL "'>";
-static const char jsLink[] PROGMEM = "<script src='" SWS_JS_URL "'" SWS_TRACK_MESSAGES "></script>";
-
-static bool acceptsGzip() {
-  const String encodings = www.header(F("Accept-Encoding"));
-  for (unsigned start = 0; start < encodings.length();) {
-    int end = encodings.indexOf(',', start);
-    if (end < 0) end = encodings.length();
-    String coding = encodings.substring(start, end);
-    const int separator = coding.indexOf(';');
-    String name = separator < 0 ? coding : coding.substring(0, separator);
-    name.trim();
-    if (name.equalsIgnoreCase(F("gzip"))) {
-      if (separator < 0) return true;
-      String quality = coding.substring(separator + 1);
-      quality.trim();
-      return quality.startsWith(F("q=")) && quality.substring(2).toFloat() > 0;
-    }
-    start = end + 1;
+// 启动时按字读取对齐的 Flash 正文并计算 MurmurHash1
+static void assetVersion(const char *data, size_t size, char (&version)[9]) {
+  constexpr uint32_t multiplier = 0xc6a4a793u;
+  uint32_t hash = uint32_t(size) * multiplier;
+  while (size >= 4) {
+    hash += pgm_read_dword(data);
+    hash *= multiplier;
+    hash ^= hash >> 16;
+    data += 4;
+    size -= 4;
   }
-  return false;
+  if (size) {
+    for (size_t i = 0; i < size; ++i) hash += uint32_t(pgm_read_byte(data + i)) << (8 * i);
+    hash *= multiplier;
+    hash ^= hash >> 16;
+  }
+  hash *= multiplier;
+  hash ^= hash >> 10;
+  hash *= multiplier;
+  hash ^= hash >> 17;
+  snprintf_P(version, sizeof(version), PSTR("%08lx"), static_cast<unsigned long>(hash));
 }
 
-static void sendGzip(const String &type, const String &version, const uint8_t *data, size_t size) {
-  www.sendHeader(F("Vary"), F("Accept-Encoding"));
-  if (!acceptsGzip()) {
-    www.send(406, String(F("text/plain")), F("gzip required"));
-    return;
-  }
-  www.sendHeader(F("Content-Encoding"), F("gzip"));
+static void sendAsset(const String &type, const char *version, const char *data, size_t size) {
   www.sendHeader(F("Cache-Control"), www.arg(F("v")) == version ? F("public, max-age=31536000, immutable") : F("no-cache"));
+  // SDK 响应头已包含 Connection: close
   www.setContentLength(size);
   www.send(200, type, String());
-  if (pageClientConnected()) www.sendContent_P(reinterpret_cast<PGM_P>(data), size);
+  while (size && pageClientConnected()) {
+    const size_t chunk = min(size, size_t(2048));
+    www.sendContent_P(data, chunk);
+    if (!pageClientConnected()) return;
+    data += chunk;
+    size -= chunk;
+    if (size) { Y; }
+  }
 }
 
 void registerPageResources() {
-  const String encoding(F("Accept-Encoding"));
-  const char *headers[] = {encoding.c_str()};
-  www.collectHeaders(headers, 1);
-  www.on(String(F("/sws.css")), HTTP_GET, [] { sendGzip(F("text/css"), F(SWS_CSS_HASH), swsCSSGzip, sizeof(swsCSSGzip)); });
-  www.on(String(F("/sws.js")), HTTP_GET, [] { sendGzip(F("application/javascript"), F(SWS_JS_HASH), swsJSGzip, sizeof(swsJSGzip)); });
+  assetVersion(html_shared_styles, sizeof(html_shared_styles) - 1, cssVersion);
+  assetVersion(html_page_controls, sizeof(html_page_controls) - 1, jsVersion);
+  www.on(String(F("/sws.css")), HTTP_GET, [] {
+    sendAsset(F("text/css; charset=utf-8"), cssVersion, html_shared_styles, sizeof(html_shared_styles) - 1);
+  });
+  www.on(String(F("/sws.js")), HTTP_GET, [] {
+    sendAsset(F("application/javascript; charset=utf-8"), jsVersion, html_page_controls, sizeof(html_page_controls) - 1);
+  });
 }
 #endif
 
@@ -65,12 +71,13 @@ bool pageClientConnected() {
 class PageResourceWriter {
   public:
     PageResourceWriter() { data_.reserve(1024); }
-    void append(const char *content, size_t length) {
+    void append(const char *content, size_t length, bool inFlash = true) {
       char part[257];
       for (size_t offset = 0; offset < length;) {
         if (!connected()) { data_ = ""; return; }
         const size_t count = min(size_t(256), min(length - offset, size_t(1024) - data_.length()));
-        memcpy_P(part, content + offset, count);
+        if (inFlash) memcpy_P(part, content + offset, count);
+        else memcpy(part, content + offset, count);
         part[count] = 0;
         data_ += part;
         offset += count;
@@ -90,6 +97,18 @@ class PageResourceWriter {
     String data_;
 };
 
+#if OPERATIONAL_MODE == WIFI
+static const char cssLinkStart[] PROGMEM = "<link rel='stylesheet' href='/sws.css?v=";
+static const char cssLinkEnd[] PROGMEM = "'>";
+static const char jsLinkStart[] PROGMEM = "<script src='/sws.js?v=";
+static const char jsLinkEnd[] PROGMEM = "'" SWS_TRACK_MESSAGES "></script>";
+#else
+static const char styleStart[] PROGMEM = "<style>";
+static const char styleEnd[] PROGMEM = "</style>";
+static const char scriptStart[] PROGMEM = "<script" SWS_TRACK_MESSAGES ">";
+static const char scriptEnd[] PROGMEM = "</script>";
+#endif
+
 void sendPageResource(const char *content, size_t length) {
   PageResourceWriter writer;
   writer.append(content, length);
@@ -103,12 +122,14 @@ static void appendPageAppearance(PageResourceWriter &writer) {
   const bool controller = page == "/" || page == "/index.htm";
   if (page == "/net.htm") writer.append(html_network_css, sizeof(html_network_css) - 1);
   #if OPERATIONAL_MODE == WIFI
-    if (acceptsGzip()) {
-      writer.append(swsAssetPalette, sizeof(swsAssetPalette) - 1);
-      writer.append(cssLink, sizeof(cssLink) - 1);
-    } else
+    writer.append(cssLinkStart, sizeof(cssLinkStart) - 1);
+    writer.append(cssVersion, sizeof(cssVersion) - 1, false);
+    writer.append(cssLinkEnd, sizeof(cssLinkEnd) - 1);
+  #else
+    writer.append(styleStart, sizeof(styleStart) - 1);
+    writer.append(html_shared_styles, sizeof(html_shared_styles) - 1);
+    writer.append(styleEnd, sizeof(styleEnd) - 1);
   #endif
-      writer.append(html_shared_styles, sizeof(html_shared_styles) - 1);
   if (page == "/focuser.htm" || page == "/rotator.htm") writer.append(html_accessory_styles, sizeof(html_accessory_styles) - 1);
   if (page == "/enc.htm") writer.append(html_encoder_styles, sizeof(html_encoder_styles) - 1);
   if (page == "/auxiliary.htm") writer.append(html_auxiliary_styles, sizeof(html_auxiliary_styles) - 1);
@@ -122,10 +143,14 @@ void pageScripts() {
   PageResourceWriter writer;
   const String page = www.uri();
   #if OPERATIONAL_MODE == WIFI
-    if (acceptsGzip()) writer.append(jsLink, sizeof(jsLink) - 1);
-    else
+    writer.append(jsLinkStart, sizeof(jsLinkStart) - 1);
+    writer.append(jsVersion, sizeof(jsVersion) - 1, false);
+    writer.append(jsLinkEnd, sizeof(jsLinkEnd) - 1);
+  #else
+    writer.append(scriptStart, sizeof(scriptStart) - 1);
+    writer.append(html_page_controls, sizeof(html_page_controls) - 1);
+    writer.append(scriptEnd, sizeof(scriptEnd) - 1);
   #endif
-      writer.append(html_page_controls, sizeof(html_page_controls) - 1);
   if (page == "/mount.htm") writer.append(html_settings_editors, sizeof(html_settings_editors) - 1);
   if (page == "/" || page == "/index.htm") writer.append(html_board_io_script, sizeof(html_board_io_script) - 1);
   writer.finish();

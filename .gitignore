@@ -20,7 +20,6 @@
 !/src/**/*.ino
 !/src/**/*.s
 !/src/**/*.S
-!/src/extensions/ui/generate-assets.py
 
 # 保留各级 README 说明
 !README*.md
