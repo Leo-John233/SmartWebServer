@@ -99,9 +99,11 @@ bool Brake::setProtection(bool enabled) {
 }
 
 bool Brake::unlockManually() {
-  if (!started_ || servicing_ || !available()) return false;
+  if (!started_ || !available()) return false;
   policy_.unlockManually();
-  tick();
+  // 等待旧串口事务时也立即松闸 事务结束后再发送手动模式
+  applyOutput();
+  if (!servicing_) tick();
   return true;
 }
 

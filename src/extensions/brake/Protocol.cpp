@@ -36,8 +36,8 @@ void BrakePolicy::changeMode() {
 
 void BrakePolicy::setProtection(bool enabled) {
   if (protection_ == enabled && !manual_) return;
-  // 故障中手动松闸后返回自动模式 先确保最后一次发送已超过主控许可期限
-  if (manual_ && lost_) guarding_ = true;
+  // 失联或发送未确认时退出手动 必须先静默等待主控停机
+  if (manual_ && (lost_ || guarding_ || unconfirmedTx_)) guarding_ = true;
   protection_ = enabled;
   manual_ = false;
   changeMode();
@@ -63,7 +63,7 @@ uint32_t BrakePolicy::interval() const {
 }
 
 bool BrakePolicy::due(uint32_t now) const {
-  return !syncedOff_ && !guarding_ && (!attempted_ || uint32_t(now - lastAttempt_) >= interval());
+  return !syncedOff_ && (manual_ || !guarding_) && (!attempted_ || uint32_t(now - lastAttempt_) >= interval());
 }
 
 bool BrakePolicy::overdue(uint32_t now) const {
@@ -89,6 +89,12 @@ void BrakePolicy::miss(uint32_t now) {
 }
 
 void BrakePolicy::receive(const BrakeReply &reply, uint32_t now) {
+  // 手动请求可能发生在旧事务等待期间 丢弃旧模式回复并保留静默计时
+  if (manual_ && sentMode_ != 'H') {
+    lastTxEnd_ = now;
+    unconfirmedTx_ = true;
+    return;
+  }
   misses_ = 0;
   lastValid_ = now;
   unconfirmedTx_ = false;
@@ -101,7 +107,13 @@ void BrakePolicy::receive(const BrakeReply &reply, uint32_t now) {
     if (sentMode_ == 'X' && reply.status == 5) syncedOff_ = true;
     return;
   }
-  if (manual_) { released_ = true; return; }
+  if (manual_) {
+    released_ = true;
+    // 主控确认手动准入后清除旧失联 标记仍在过渡的故障回复
+    if (reply.target && reply.status == 1) lost_ = guarding_ = false;
+    else if (reply.status == 3 || reply.status == 4) guarding_ = true;
+    return;
+  }
   if (reply.status == 6) {
     lost_ = false;
     resetWaiting_ = false;
