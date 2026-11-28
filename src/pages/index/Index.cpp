@@ -14,12 +14,17 @@ void processIndexGet();
 
 void handleRoot()
 {
+  state.lastControllerPageLoadTime = millis();
   SERIAL_ONSTEP.setTimeout(webTimeout);
-  onStep.serialRecvFlush();
 
-  // 仅处理已提交参数，再读取最新状态供首屏显示
-  if (www.args() > 0) processIndexGet();
-  state.updateController(true);
+  // 表单和首次加载读取主控，普通刷新复用后台快照
+  const bool submitted = www.args() > 0;
+  if (submitted) {
+    onStep.serialRecvFlush();
+    processIndexGet();
+  }
+  if (submitted || !state.controllerStatusReady) state.updateController(true);
+  else state.updateBrakeDriverStatus();
 
   www.setContentLength(CONTENT_LENGTH_UNKNOWN);
   www.sendHeader("Connection", "close");
@@ -27,9 +32,7 @@ void handleRoot()
   www.send(200, "text/html", String());
 
   pageHead();
-  #if OPERATIONAL_MODE == WIFI
-    if (!www.client().connected()) return;
-  #endif
+  if (!pageClientConnected()) return;
   String data;
   data.reserve(1024);
   data.concat(FPSTR(html_body_begin));
@@ -67,10 +70,7 @@ void handleRoot()
   if (status.getVersionMajor() >= 10) numAxes = 9;
   for (int axis = 0; axis < numAxes; axis++)
   {
-    #if OPERATIONAL_MODE == WIFI
-      // 只取消已断开页面的只读查询，不中断已经开始的串口事务。
-      if (!www.client().connected()) return;
-    #endif
+    if (!pageClientConnected()) return;
     if (axisTile(axis, data)) numShown++;
   }
 

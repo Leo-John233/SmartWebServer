@@ -29,56 +29,39 @@ bool WifiManager::init() {
     char name[32] = HOST_NAME;
     strtohostname(name);
 
-    // DHCP 名称不依赖 mDNS，先开启 STA 再设置名称
-    if (settings.stationEnabled) {
-      WiFi.enableSTA(true);
-      swsWifi::applyStationHostname();
-    }
-
-    if (settings.accessPointEnabled == false && settings.stationEnabled == false) {
+    if (!settings.accessPointEnabled && !settings.stationEnabled) {
       VF("MSG: WiFi, re-enabling access point mode to prevent lock-out!");
       settings.accessPointEnabled = true;
     }
 
   TryAgain:
-    if (settings.accessPointEnabled && !settings.stationEnabled) {
-      VF("MSG: WiFi, starting Soft AP for SSID "); V(settings.ap.ssid); V(" PWD "); V(settings.ap.pwd); V(" CH "); VL(settings.ap.channel);
-      WiFi.softAP(settings.ap.ssid, settings.ap.pwd, settings.ap.channel);
-      #if defined(CONFIG_IDF_TARGET_ESP32S2) || defined(CONFIG_IDF_TARGET_ESP32C3)
-        WiFi.setTxPower(WIFI_POWER_8_5dBm);
-      #endif
-      WiFi.mode(WIFI_AP);
-    } else
-    if (!settings.accessPointEnabled && settings.stationEnabled) {
-      VF("MSG: WiFi, starting Station for SSID "); V(sta->ssid); V(" PWD "); VL(staPwd->password);
-      WiFi.begin(sta->ssid, staPwd->password);
-      #if defined(CONFIG_IDF_TARGET_ESP32S2) || defined(CONFIG_IDF_TARGET_ESP32C3)
-        WiFi.setTxPower(WIFI_POWER_8_5dBm);
-      #endif
-      WiFi.mode(WIFI_STA);
-    } else
-    if (settings.accessPointEnabled && settings.stationEnabled) {
-      VF("MSG: WiFi, starting Soft AP for SSID "); V(settings.ap.ssid); V(" PWD "); V(settings.ap.pwd); V(" CH "); VL(settings.ap.channel);
-      WiFi.softAP(settings.ap.ssid, settings.ap.pwd, settings.ap.channel);
-      VF("MSG: WiFi, starting Station for SSID "); V(sta->ssid); V(" PWD "); VL(staPwd->password);
-      WiFi.begin(sta->ssid, staPwd->password);
-      #if defined(CONFIG_IDF_TARGET_ESP32S2) || defined(CONFIG_IDF_TARGET_ESP32C3)
-        WiFi.setTxPower(WIFI_POWER_8_5dBm);
-      #endif
-      WiFi.mode(WIFI_AP_STA);
-    }
-
-    // Keep command links responsive; ESP cores may enable modem sleep by default.
+    WiFi.mode(settings.accessPointEnabled ? (settings.stationEnabled ? WIFI_AP_STA : WIFI_AP) : WIFI_STA);
     #if defined(ESP32)
       WiFi.setSleep(false);
     #elif defined(ESP8266)
       WiFi.setSleepMode(WIFI_NONE_SLEEP);
     #endif
 
-    delay(100);
+    // 关联路由器之前设置主机名和静态地址
+    if (settings.stationEnabled) {
+      swsWifi::applyStationHostname();
+      if (!sta->dhcpEnabled) WiFi.config(sta_ip, sta_gw, sta_sn);
+    }
 
-    if (settings.stationEnabled && !sta->dhcpEnabled) WiFi.config(sta_ip, sta_gw, sta_sn);
-    if (settings.accessPointEnabled) WiFi.softAPConfig(ap_ip, ap_gw, ap_sn);
+    if (settings.accessPointEnabled) {
+      VF("MSG: WiFi, starting Soft AP for SSID "); V(settings.ap.ssid); V(" PWD "); V(settings.ap.pwd); V(" CH "); VL(settings.ap.channel);
+      WiFi.softAP(settings.ap.ssid, settings.ap.pwd, settings.ap.channel);
+      WiFi.softAPConfig(ap_ip, ap_gw, ap_sn);
+    }
+
+    if (settings.stationEnabled) {
+      VF("MSG: WiFi, starting Station for SSID "); V(sta->ssid); V(" PWD "); VL(staPwd->password);
+      WiFi.begin(sta->ssid, staPwd->password);
+    }
+    #if defined(CONFIG_IDF_TARGET_ESP32S2) || defined(CONFIG_IDF_TARGET_ESP32C3)
+      WiFi.setTxPower(WIFI_POWER_8_5dBm);
+    #endif
+    delay(100);
 
     // wait for connection
     if (settings.stationEnabled) {

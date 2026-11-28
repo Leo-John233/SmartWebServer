@@ -19,8 +19,23 @@
     extern WebServer www;
     #define sendContentAndClear(x) sendContent(x); x = "";
   #elif defined(ESP8266)
-    extern ESP8266WebServer www;
-    #define sendContentAndClear(x) sendContent(x); x = ""; delay(1);
+    class SWSWebServer : public ESP8266WebServer {
+    public:
+      explicit SWSWebServer(int port) : ESP8266WebServer(port) {}
+      void handleClient() override;
+      void sendContent(const String &content);
+      void sendContentAndClear(String &content);
+      bool responseAborted() const { return aborted_; }
+
+    protected:
+      size_t _currentClientWrite(const char *data, size_t length) override;
+      size_t _currentClientWrite_P(PGM_P data, size_t length) override;
+
+    private:
+      size_t checkWrite(size_t written, size_t expected);
+      bool aborted_ = false;
+    };
+    extern SWSWebServer www;
   #endif
 
 #endif

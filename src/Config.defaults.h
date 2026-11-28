@@ -83,7 +83,7 @@
 
 // background ajax page update timing (in milliseconds, 50ms minimum)
 #ifndef AJAX_PAGE_UPDATE_RATE_MS
-#define AJAX_PAGE_UPDATE_RATE_MS       500       // normal ajax page update update rate
+#define AJAX_PAGE_UPDATE_RATE_MS       1000       // normal ajax page update update rate
 #endif
 
 #ifndef STATE_POLLING_RATE_MS

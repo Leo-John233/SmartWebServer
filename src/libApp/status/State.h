@@ -52,6 +52,7 @@ class State {
     void updateEncoders(bool now = false);
 
     unsigned long lastControllerPageLoadTime = 0;
+    bool controllerStatusReady = false;
     unsigned long lastMountPageLoadTime = 0;
     unsigned long lastAuxPageLoadTime = 0;
     unsigned long lastFocuserPageLoadTime = 0;

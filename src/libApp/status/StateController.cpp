@@ -68,14 +68,17 @@ void State::updateController(bool now)
     strncpy(signalStrengthStr, temp, 20); signalStrengthStr[19] = 0; Y;
   #endif
 
+  if (status.onStepFound) controllerStatusReady = true;
 }
 // attempt to get the driver status for all 9 axes, mark the ones that return false so we don't attempt to process again
 void State::axisStatusUpdate() {
-  static int driverStatusFailedAttempts[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+  static uint8_t driverStatusFailedAttempts[9] = {};
   int maxAxes = 2;
   if (status.getVersionMajor() >= 10) maxAxes = 9;
   for (int axis = 0; axis < maxAxes; axis++) {
     if (axis == 0 && brake.available()) { updateBrakeDriverStatus(); continue; }
+    if (axis == 2 && status.rotatorFound != SD_TRUE) continue;
+    if (axis >= 3 && !status.focuserPresent[axis - 3]) continue;
     if (driverStatusFailedAttempts[axis] < 3) {
       char cmd[40];
       char reply[80]; // 命令通道最多写入 79 字节及结束符，异常长反馈也不能越界
