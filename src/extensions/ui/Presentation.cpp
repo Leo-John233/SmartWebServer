@@ -5,7 +5,11 @@
 
 bool pageClientConnected() {
   #if OPERATIONAL_MODE == WIFI
-    return www.client().connected();
+    #if defined(ESP8266)
+      return !www.responseAborted() && www.client().connected();
+    #else
+      return www.client().connected();
+    #endif
   #else
     return true;
   #endif

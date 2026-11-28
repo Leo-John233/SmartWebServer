@@ -36,6 +36,9 @@ void handleNetwork() {
   onStep.serialRecvFlush();
   
   processNetworkGet();
+  #if OPERATIONAL_MODE == WIFI
+    if (!loginRequired) noteWifiConfiguration();
+  #endif
 
   www.setContentLength(CONTENT_LENGTH_UNKNOWN);
   www.sendHeader("Connection", "close");

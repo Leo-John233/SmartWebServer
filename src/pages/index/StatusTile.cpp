@@ -51,7 +51,7 @@ void statusTile(String &data)
     ambientTile(data);
   #endif
   data.concat(F("</div><hr>"));
-  www.sendContentAndClear(data);
+  if (data.length() >= 768) { www.sendContentAndClear(data); }
 
   int mountType = 0;
   if (!pageClientConnected()) return;
@@ -67,7 +67,6 @@ void statusTile(String &data)
   if (displayCollapsable)
   {
     appendPageFormat(data, html_collapsable_beg, L_SETTINGS "...");
-    www.sendContentAndClear(data);
   }
 
   const int settingColumns = int(boardIo.activityAvailable()) + int(brake.available()) + int(mountType >= 1 && mountType <= 3);
@@ -75,13 +74,16 @@ void statusTile(String &data)
     appendPageFormat(data, html_indexSettingsBegin, settingColumns);
   }
   boardIoTile(data);
+  if (data.length() >= 768) { www.sendContentAndClear(data); }
+  if (!pageClientConnected()) return;
 
   #if DRIVE_CONFIGURATION == ON
     if (mountType >= 1 && mountType <= 3)
     {
       const char *values[] = {mountType == 1 ? " selected" : "", mountType == 2 ? " selected" : "", mountType == 3 ? " selected" : ""};
       appendPageTemplate(data, html_indexMountType, values, 3);
-      www.sendContentAndClear(data);
+      if (data.length() >= 768) { www.sendContentAndClear(data); }
+      if (!pageClientConnected()) return;
     }
   #endif
 
@@ -95,13 +97,13 @@ void statusTile(String &data)
       data.concat(FPSTR(html_indexFirmwareReset));
     #endif
     data.concat(FPSTR(html_indexResetEnd));
-    www.sendContentAndClear(data);
+    if (data.length() >= 768) { www.sendContentAndClear(data); }
+    if (!pageClientConnected()) return;
   #endif
 
   if (displayCollapsable)
   {
     data.concat(FPSTR(html_collapsable_end));
-    www.sendContentAndClear(data);
   }
 
   data.concat(FPSTR(html_tile_end));

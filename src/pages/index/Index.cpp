@@ -37,7 +37,9 @@ void handleRoot()
   data.reserve(1024);
   data.concat(FPSTR(html_body_begin));
   www.sendContentAndClear(data);
+  if (!pageClientConnected()) return;
   pageHeader(PAGE_CONTROLLER);
+  if (!pageClientConnected()) return;
   data.concat(FPSTR(html_onstep_page_begin));
 
   // OnStep wasn't found, show warning and info.
@@ -51,11 +53,11 @@ void handleRoot()
 
   // scripts
   data.concat(F("<script>var ajaxPage='index.txt';</script>\n"));
-  www.sendContentAndClear(data);
   data.concat(FPSTR(html_script_ajax));
-  www.sendContentAndClear(data);
+  if (data.length() >= 768) { www.sendContentAndClear(data); }
+  if (!pageClientConnected()) return;
   appendPageFormat(data, html_script_ajax_get, "index-ajax-get.txt");
-  www.sendContentAndClear(data);
+  if (data.length() >= 768) { www.sendContentAndClear(data); }
 
   // 概况与驱动分区展示，详细参数在卡片内展开
   data.concat(FPSTR(html_layout_controller_begin));
@@ -63,6 +65,7 @@ void handleRoot()
 
   if (!pageClientConnected()) return;
   statusTile(data);
+  if (!pageClientConnected()) return;
   data.concat(FPSTR(html_layout_controller_axes));
 
   int numShown = 0;
@@ -100,14 +103,16 @@ void handleRoot()
     if (numShown == 0) data.concat(F("value='enable'>" L_ADV_ENABLE "</button>")); else data.concat(F("value='disable'>" L_ADV_DISABLE "</button>"));
 
     data.concat(FPSTR(html_form_end));
-    www.sendContentAndClear(data);
+    if (data.length() >= 768) { www.sendContentAndClear(data); }
+    if (!pageClientConnected()) return;
 
     if (numShown > 0) {
       data.concat(FPSTR(html_configAxesNotes));
       if (status.getVersionMajor() < 10) data.concat(FPSTR(html_configAxesNotesOnStep));
     } else
       data.concat(F("<br /><hr>"));
-    www.sendContentAndClear(data);
+    if (data.length() >= 768) { www.sendContentAndClear(data); }
+    if (!pageClientConnected()) return;
   #endif
 
   #if DRIVE_CONFIGURATION == ON

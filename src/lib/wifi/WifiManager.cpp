@@ -42,25 +42,28 @@ bool WifiManager::init() {
       settings.accessPointEnabled = true;
     }
 
+    WiFi.persistent(false);
+    bool startStation = settings.stationEnabled, startAccessPoint = settings.accessPointEnabled;
   TryAgain:
-    WiFi.mode(settings.accessPointEnabled ? (settings.stationEnabled ? WIFI_AP_STA : WIFI_AP) : WIFI_STA);
+    WiFi.mode(startAccessPoint ? (startStation ? WIFI_AP_STA : WIFI_AP) : WIFI_STA);
     disableWifiSleep();
 
     // 关联路由器之前设置主机名和静态地址
-    if (settings.stationEnabled) {
+    if (startStation) {
       swsWifi::applyStationHostname();
       if (!sta->dhcpEnabled) WiFi.config(sta_ip, sta_gw, sta_sn);
     }
 
-    if (settings.accessPointEnabled) {
+    if (startAccessPoint) {
       VF("MSG: WiFi, starting Soft AP for SSID "); V(settings.ap.ssid); V(" PWD "); V(settings.ap.pwd); V(" CH "); VL(settings.ap.channel);
       WiFi.softAP(settings.ap.ssid, settings.ap.pwd, settings.ap.channel);
       WiFi.softAPConfig(ap_ip, ap_gw, ap_sn);
     }
 
-    if (settings.stationEnabled) {
+    if (startStation) {
       VF("MSG: WiFi, starting Station for SSID "); V(sta->ssid); V(" PWD "); VL(staPwd->password);
       WiFi.begin(sta->ssid, staPwd->password);
+      WiFi.setAutoReconnect(true);
     }
     #if defined(CONFIG_IDF_TARGET_ESP32S2) || defined(CONFIG_IDF_TARGET_ESP32C3)
       WiFi.setTxPower(WIFI_POWER_8_5dBm);
@@ -68,25 +71,26 @@ bool WifiManager::init() {
     delay(100);
 
     // wait for connection
-    if (settings.stationEnabled) {
+    if (startStation) {
       for (int i = 0; i < 8; i++) if (WiFi.status() != WL_CONNECTED) delay(1000); else break;
     }
 
-    if (settings.stationEnabled && WiFi.status() != WL_CONNECTED) {
+    // The web manager owns recovery after startup and leaves the SDK association running.
+    if (!webManaged && startStation && WiFi.status() != WL_CONNECTED) {
 
       // if connection fails fall back to access-point mode
-      if (settings.stationApFallback && !settings.accessPointEnabled) {
+      if (settings.stationApFallback && !startAccessPoint) {
         VLF("MSG: WiFi, starting station failed");
         WiFi.disconnect();
         delay(3000);
         VLF("MSG: WiFi, switching to SoftAP mode");
-        settings.stationEnabled = false;
-        settings.accessPointEnabled = true;
+        startStation = false;
+        startAccessPoint = true;
         goto TryAgain;
       }
 
       // no fallback but the AP is still enabled
-      if (settings.accessPointEnabled) {
+      if (startAccessPoint) {
         active = true;
         VLF("MSG: WiFi, started AP but station failed");
       } else {
@@ -95,7 +99,7 @@ bool WifiManager::init() {
         WiFi.disconnect();
       }
     } else {
-      if (settings.stationEnabled) disableWifiSleep();
+      if (startStation && WiFi.status() == WL_CONNECTED) disableWifiSleep();
       active = true;
       VLF("MSG: WiFi, started");
 
@@ -138,7 +142,7 @@ bool WifiManager::init() {
       }
 
       #if STA_AUTO_RECONNECT == true
-        if (settings.stationEnabled) {
+        if (startStation && !webManaged) {
           VF("MSG: WiFi, start connection check task (rate 8s priority 7)... ");
           if (tasks.add(8000, 0, true, 7, reconnectStationWrapper, "WifiChk")) { VLF("success"); } else { VLF("FAILED!"); }
         }
@@ -155,6 +159,9 @@ bool WifiManager::init() {
     // 网页配网有独立的超时与重试流程，不重复发起连接
     if (networkBusy || webManaged || !settings.stationEnabled) return;
     if (WiFi.status() != WL_CONNECTED) {
+      #ifdef ESP8266
+        if (wifi_station_get_connect_status() == STATION_CONNECTING) return;
+      #endif
       reconnecting = true;
       VLF("MSG: WiFi, attempting reconnect");
       WiFi.disconnect();

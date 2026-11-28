@@ -84,6 +84,17 @@ void pollWebSvr() {
   www.handleClient(); // 处理网页客户端请求
 }
 
+#if OPERATIONAL_MODE == WIFI
+  static bool wifiPollScheduled = false;
+
+  void pollWifiServices() {
+    #if defined(ESP8266) && WEB_SERVER == ON
+      www.servicePendingClients();
+    #endif
+    pollWifiNetwork();
+  }
+#endif
+
 void pollCmdSvr() {
   if (otaEnabled) return;
 
@@ -261,6 +272,7 @@ Again:
   // bring network servers up
   #if OPERATIONAL_MODE == WIFI
     VLF("MSG: Init WiFi");
+    wifiManager.webManaged = true;
     wifiManager.init();
   #else
     VLF("MSG: Init Ethernet");
@@ -396,6 +408,12 @@ Again:
   if (tasks.add(5, 0, true, 2, pollCmdSvr, "cmdPoll")) { VL("success"); } else { VL("FAILED!");
   }
 
+  #if OPERATIONAL_MODE == WIFI
+    VF("MSG: Setup, starting Wi-Fi polling task (rate 250ms priority 2)... ");
+    wifiPollScheduled = tasks.add(250, 0, true, 2, pollWifiServices, "wifiPoll");
+    if (wifiPollScheduled) { VL("success"); } else { VL("FAILED!"); }
+  #endif
+
   VF("MSG: Setup, starting web server polling"); // 启动网页服务器轮询
   VF(" task (rate 20ms priority 3)... ");
   if (tasks.add(20, 0, true, 3, pollWebSvr, "webPoll")) { VL("success"); } else { VL("FAILED!");
@@ -415,8 +433,8 @@ Again:
 
 void loop(void) {
   #if OPERATIONAL_MODE == WIFI
-    // 逐步处理扫描和连接，避免等待路由器时阻塞设备的其他任务
-    pollWifiNetwork();
+    // 注册失败时仍保留顶层轮询。
+    if (!wifiPollScheduled) pollWifiServices();
   #endif
   #if (BLE_GAMEPAD == ON && ESP32)
     bleTimers(); Y;

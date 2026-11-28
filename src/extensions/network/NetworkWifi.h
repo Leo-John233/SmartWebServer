@@ -5,5 +5,6 @@
 #if OPERATIONAL_MODE == WIFI
 void renderWifiNetwork(String &data);
 void handleWifiNetwork();
+void noteWifiConfiguration();
 void pollWifiNetwork();
 #endif

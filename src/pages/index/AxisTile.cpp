@@ -43,7 +43,7 @@ bool axisTile(int axis, String &data)
   appendPageFormat(data, html_indexDriverStatus, axis, temp1);
 
   data.concat(F("<hr>"));
-  www.sendContentAndClear(data);
+  if (data.length() >= 768) { www.sendContentAndClear(data); }
 
   #if DRIVE_CONFIGURATION == ON
     if (status.getVersionMajor() > 10 || (status.getVersionMajor() == 10 && status.getVersionMinor() >= 26)) {
@@ -51,7 +51,7 @@ bool axisTile(int axis, String &data)
       appendPageFormat(data, html_collapsable_beg, L_SETTINGS "...");
 
       appendPageFormat(data, html_form_begin, "index.htm");
-      www.sendContentAndClear(data);
+      if (data.length() >= 768) { www.sendContentAndClear(data); }
 
       // get axis parameter count
       if (!pageClientConnected()) return false;
@@ -61,6 +61,7 @@ bool axisTile(int axis, String &data)
 
         // show controls
         for (int parameterNumber = 1; parameterNumber <= parameterCount; parameterNumber++) {
+          if (!pageClientConnected()) return false;
           // 每条完整查询之间调度保护采样，长页面不能持续饿死反馈任务
           Y;
           if (!pageClientConnected()) return false;
@@ -110,6 +111,7 @@ bool axisTile(int axis, String &data)
               // if element 7 (reverse) is present, which it always is, show the Motor/Driver identification string
               if (i == 7) {
                 data.concat("<br />" L_ADV_MOTOR ": ");
+                if (!pageClientConnected()) return false;
                 snprintf(temp, sizeof(temp), ":GXA%d,M#", axis + 1);
                 if (onStep.command(temp, temp1)) {
                   data.concat(temp1);
@@ -179,14 +181,15 @@ bool axisTile(int axis, String &data)
               } break;
               
             }
-            www.sendContentAndClear(data);
+            if (data.length() >= 768) { www.sendContentAndClear(data); }
           }
         }
 
+        if (!pageClientConnected()) return false;
+        if (data.length()) { www.sendContentAndClear(data); }
+        if (!pageClientConnected()) return false;
         data.concat(F("<br /><button type='submit'>" L_UPLOAD "</button> "));
-        www.sendContentAndClear(data);
         appendPageFormat(data, html_configAxisRevert, axis + 1);
-        www.sendContentAndClear(data);
 
         success = true;
       }
@@ -199,7 +202,8 @@ bool axisTile(int axis, String &data)
 
       data.concat(FPSTR(html_collapsable_end));
 
-      www.sendContentAndClear(data);
+      if (data.length() >= 768) { www.sendContentAndClear(data); }
+      if (!pageClientConnected()) return false;
     }
   #endif
 
