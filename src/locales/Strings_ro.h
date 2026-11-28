@@ -720,6 +720,7 @@
 #define L_IO_BRAKE_STARTING "Pornire, blocată"
 #define L_IO_BRAKE_DISABLED "Protecție oprită, blocată"
 #define L_IO_BRAKE_WAITING "Sincronizare cu controlerul"
+#define L_IO_BRAKE_DRIVER_UNKNOWN "Starea driverului motorului: necunoscută"
 #define L_IO_BRAKE_FAULT "Protecția controlerului este activă; verificați și resetați"
 #define L_IO_BRAKE_STALE "Legătură pierdută; verificați frâna"
 #define L_IO_BRAKE_RELEASED "Răspuns normal, frână eliberată"

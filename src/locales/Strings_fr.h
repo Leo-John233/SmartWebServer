@@ -720,6 +720,7 @@
 #define L_IO_BRAKE_STARTING "Démarrage, bloqué"
 #define L_IO_BRAKE_DISABLED "Protection désactivée, bloqué"
 #define L_IO_BRAKE_WAITING "Synchronisation avec le contrôleur"
+#define L_IO_BRAKE_DRIVER_UNKNOWN "État du pilote moteur : inconnu"
 #define L_IO_BRAKE_FAULT "Protection du contrôleur active ; vérifier et réarmer"
 #define L_IO_BRAKE_STALE "Liaison perdue ; vérifier le frein"
 #define L_IO_BRAKE_RELEASED "Retour du pilote normal, frein desserré"

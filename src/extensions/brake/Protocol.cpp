@@ -12,7 +12,7 @@ bool parseBrakeReply(const char *text, BrakeReply &reply) {
   if (text[4]) return false;
   const int c = hexDigit(text[2]), d = hexDigit(text[3]);
   if (c < 0 || d < 0 || (text[0] != '0' && text[0] != '1') ||
-      text[1] < '0' || text[1] > '5') return false;
+      text[1] < '0' || text[1] > '6') return false;
   reply.target = text[0] == '1';
   reply.status = uint8_t(text[1] - '0');
   reply.driver = uint8_t(c * 16 + d);
@@ -102,6 +102,12 @@ void BrakePolicy::receive(const BrakeReply &reply, uint32_t now) {
     return;
   }
   if (manual_) { released_ = true; return; }
+  if (reply.status == 6) {
+    lost_ = false;
+    resetWaiting_ = false;
+    released_ = false;
+    return;
+  }
   // 复位在主控循环中执行，下一次正常应答才显示最终结果
   if (resetWaiting_ && sentMode_ != 'R') {
     if (reply.status < 3) lost_ = false;

@@ -720,6 +720,7 @@
 #define L_IO_BRAKE_STARTING "Starting, locked"
 #define L_IO_BRAKE_DISABLED "Protection off, locked"
 #define L_IO_BRAKE_WAITING "Synchronizing with controller"
+#define L_IO_BRAKE_DRIVER_UNKNOWN "Driver status: Unknown"
 #define L_IO_BRAKE_FAULT "Controller protection active; check and reset"
 #define L_IO_BRAKE_STALE "Communication lost; check the brake"
 #define L_IO_BRAKE_RELEASED "Driver feedback normal, brake released"

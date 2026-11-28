@@ -718,6 +718,7 @@
 #define L_IO_BRAKE_STARTING "Iniciando, bloqueado"
 #define L_IO_BRAKE_DISABLED "Protección apagada, bloqueado"
 #define L_IO_BRAKE_WAITING "Sincronizando con el controlador"
+#define L_IO_BRAKE_DRIVER_UNKNOWN "Estado del controlador del motor: desconocido"
 #define L_IO_BRAKE_FAULT "Protección del controlador activa; compruebe y rearme"
 #define L_IO_BRAKE_STALE "Conexión perdida; compruebe el freno"
 #define L_IO_BRAKE_RELEASED "Respuesta normal, freno liberado"

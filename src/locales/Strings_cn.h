@@ -723,6 +723,7 @@
 #define L_IO_BRAKE_STARTING "启动中，已抱闸"
 #define L_IO_BRAKE_DISABLED "自动锁定关闭，已抱闸"
 #define L_IO_BRAKE_WAITING "正在同步主控状态"
+#define L_IO_BRAKE_DRIVER_UNKNOWN "驱动器状态：未知"
 #define L_IO_BRAKE_FAULT "主控保护触发，请检查后复位"
 #define L_IO_BRAKE_STALE "通信异常，请检查抱闸状态"
 #define L_IO_BRAKE_RELEASED "状态正常，已松闸"

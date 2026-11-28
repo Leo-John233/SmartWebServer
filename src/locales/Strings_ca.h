@@ -718,6 +718,7 @@
 #define L_IO_BRAKE_STARTING "Iniciant, bloquejat"
 #define L_IO_BRAKE_DISABLED "Protecció desactivada, bloquejat"
 #define L_IO_BRAKE_WAITING "Sincronitzant amb el controlador"
+#define L_IO_BRAKE_DRIVER_UNKNOWN "Estat del controlador del motor: desconegut"
 #define L_IO_BRAKE_FAULT "Protecció del controlador activa; comproveu i rearmeu"
 #define L_IO_BRAKE_STALE "Connexió perduda; comproveu el fre"
 #define L_IO_BRAKE_RELEASED "Resposta normal, fre alliberat"

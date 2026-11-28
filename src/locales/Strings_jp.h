@@ -719,6 +719,7 @@
 #define L_IO_BRAKE_STARTING "起動中、ロック中"
 #define L_IO_BRAKE_DISABLED "保護オフ、ロック中"
 #define L_IO_BRAKE_WAITING "主制御装置と同期中"
+#define L_IO_BRAKE_DRIVER_UNKNOWN "ドライバーの状態：不明"
 #define L_IO_BRAKE_FAULT "主制御装置の保護作動中、確認後にリセット"
 #define L_IO_BRAKE_STALE "通信断、ブレーキの状態を確認"
 #define L_IO_BRAKE_RELEASED "応答正常、制動解除済み"

@@ -728,6 +728,7 @@
 #define L_IO_BRAKE_STARTING "Startet, gesperrt"
 #define L_IO_BRAKE_DISABLED "Schutz aus, gesperrt"
 #define L_IO_BRAKE_WAITING "Synchronisierung mit der Steuerung"
+#define L_IO_BRAKE_DRIVER_UNKNOWN "Treiberstatus: unbekannt"
 #define L_IO_BRAKE_FAULT "Schutz der Steuerung aktiv; prüfen und zurücksetzen"
 #define L_IO_BRAKE_STALE "Verbindung verloren; Bremse prüfen"
 #define L_IO_BRAKE_RELEASED "Treiberrückmeldung normal, Bremse gelöst"

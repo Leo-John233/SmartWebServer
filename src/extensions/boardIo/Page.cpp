@@ -12,6 +12,7 @@ static const char *brakeMessage() {
   if (p.lost() || p.status() == 4) return L_IO_BRAKE_STALE;
   if (p.status() == 3) return L_IO_BRAKE_FAULT;
   if (!p.hasReply()) return L_IO_BRAKE_WAITING;
+  if (p.status() == 6) return L_IO_BRAKE_DRIVER_UNKNOWN;
   if (p.status() == 2) return L_IO_BRAKE_STOPPING;
   if (!p.protection()) return p.released() ? L_IO_BRAKE_STOPPING : L_IO_BRAKE_DISABLED;
   if (p.status() == 1 && p.released()) return L_IO_BRAKE_RELEASED;
