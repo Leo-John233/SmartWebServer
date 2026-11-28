@@ -22,6 +22,8 @@
     class SWSWebServer : public ESP8266WebServer {
     public:
       explicit SWSWebServer(int port) : ESP8266WebServer(port) {}
+      using ESP8266WebServer::begin;
+      void begin() override;
       void handleClient() override;
       void sendContent(const String &content);
       void sendContentAndClear(String &content);

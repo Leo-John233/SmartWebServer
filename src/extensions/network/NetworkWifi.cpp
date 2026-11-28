@@ -42,9 +42,9 @@ String quote(const String &value) {
 }
 void disableStationSleep() {
   #ifdef ESP8266
-    if (WiFi.getSleepMode() != WIFI_NONE_SLEEP) WiFi.setSleepMode(WIFI_NONE_SLEEP);
+    WiFi.setSleepMode(WIFI_NONE_SLEEP);
   #elif defined(ESP32)
-    if (WiFi.getSleep()) WiFi.setSleep(false);
+    WiFi.setSleep(false);
   #endif
 }
 void reply(int code, const String &body) {
@@ -180,6 +180,8 @@ String configJson() {
     json += ",\"resetInfo\":" + quote(ESP.getResetInfo());
     json += ",\"freeHeap\":" + String(ESP.getFreeHeap());
     json += ",\"wifiMode\":" + String((int)WiFi.getMode());
+    json += F(",\"sleepMode\":");
+    json += String((int)WiFi.getSleepMode());
     json += ",\"apClients\":" + String(WiFi.softAPgetStationNum());
   #endif
   json += ",\"background\":"; json += backgroundConnecting ? "true" : "false";
@@ -342,6 +344,7 @@ void pollWifiNetwork() {
   if (!connecting && !pending) {
     const bool linked = WiFi.status() == WL_CONNECTED;
     if (linked && !wasConnected) {
+      disableStationSleep();
       stationReconnect.online(now);
       if (backgroundConnecting) {
         backgroundConnecting = false;
@@ -405,10 +408,12 @@ void pollWifiNetwork() {
         // 无线接口拒绝设置时恢复旧配置，失败的热点参数不能写入 Flash
         wifiManager.settings = previousSettings;
         if (previousApActive) startAp(); else WiFi.softAPdisconnect(true);
+        disableStationSleep();
         failed = true;
         notice = L_UI_AP_APPLY_FAILED;
         return;
       }
+      disableStationSleep();
       notice = wifiManager.settings.accessPointEnabled ? L_UI_AP_SAVED : L_UI_AP_CLOSED;
     }
     // 连接参数验证成功后再持久化，失败密码不能覆盖原有可用配置
@@ -434,6 +439,7 @@ void pollWifiNetwork() {
       connection == WL_CONNECTED,
       ipNumber(&ip[0]) != 0 && ipNumber(&mask[0]) != 0);
     if (action == swsWifi::StationConnection::Success) {
+      disableStationSleep();
       AccessPointSettings &a = wifiManager.settings.ap;
       if (apActive() && overlap(a.ip, a.sn, &ip[0], &mask[0])) {
         connectionFailed(L_UI_DHCP_OVERLAP);

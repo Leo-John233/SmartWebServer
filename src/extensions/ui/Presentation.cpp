@@ -36,7 +36,7 @@ static void sendAsset(const String &type, const char *version, const char *data,
   www.setContentLength(size);
   www.send(200, type, String());
   while (size && pageClientConnected()) {
-    const size_t chunk = min(size, size_t(2048));
+    const size_t chunk = min(size, size_t(1024));
     www.sendContent_P(data, chunk);
     if (!pageClientConnected()) return;
     data += chunk;

@@ -7,6 +7,14 @@
 #include "../nv/Nv.h"
 #include "../../extensions/network/StationIdentity.h"
 
+static void disableWifiSleep() {
+  #if defined(ESP8266)
+    WiFi.setSleepMode(WIFI_NONE_SLEEP);
+  #elif defined(ESP32)
+    WiFi.setSleep(false);
+  #endif
+}
+
 #if STA_AUTO_RECONNECT == true
   void reconnectStationWrapper() { wifiManager.reconnectStation(); }
 #endif
@@ -36,11 +44,7 @@ bool WifiManager::init() {
 
   TryAgain:
     WiFi.mode(settings.accessPointEnabled ? (settings.stationEnabled ? WIFI_AP_STA : WIFI_AP) : WIFI_STA);
-    #if defined(ESP32)
-      WiFi.setSleep(false);
-    #elif defined(ESP8266)
-      WiFi.setSleepMode(WIFI_NONE_SLEEP);
-    #endif
+    disableWifiSleep();
 
     // 关联路由器之前设置主机名和静态地址
     if (settings.stationEnabled) {
@@ -91,6 +95,7 @@ bool WifiManager::init() {
         WiFi.disconnect();
       }
     } else {
+      if (settings.stationEnabled) disableWifiSleep();
       active = true;
       VLF("MSG: WiFi, started");
 
@@ -146,12 +151,18 @@ bool WifiManager::init() {
 
 #if STA_AUTO_RECONNECT == true
   void WifiManager::reconnectStation() {
+    static bool reconnecting = false;
     // 网页配网有独立的超时与重试流程，不重复发起连接
     if (networkBusy || webManaged || !settings.stationEnabled) return;
     if (WiFi.status() != WL_CONNECTED) {
+      reconnecting = true;
       VLF("MSG: WiFi, attempting reconnect");
       WiFi.disconnect();
       WiFi.reconnect();
+    }
+    if (reconnecting && WiFi.status() == WL_CONNECTED) {
+      disableWifiSleep();
+      reconnecting = false;
     }
   }
 #endif

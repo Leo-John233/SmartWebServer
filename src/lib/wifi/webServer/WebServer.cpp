@@ -10,10 +10,16 @@
   #elif defined(ESP8266)
     SWSWebServer www(80);
 
+    void SWSWebServer::begin() {
+      ESP8266WebServer::begin();
+      _server.setNoDelay(true);
+    }
+
     void SWSWebServer::handleClient() {
       if (_currentStatus == HC_NONE) {
         _currentClient = _server.available();
         if (!_currentClient) return;
+        _currentClient.setNoDelay(true);
         aborted_ = false;
         _currentStatus = HC_WAIT_READ;
         _statusChange = millis();
@@ -23,7 +29,7 @@
         if (_currentStatus == HC_WAIT_READ) {
           if (_currentClient.available()) {
             if (_parseRequest(_currentClient)) {
-              _currentClient.setTimeout(1500);
+              _currentClient.setTimeout(3500);
               _contentLength = CONTENT_LENGTH_NOT_SET;
               _handleRequest();
               if (!aborted_ && _currentClient.connected()) {
@@ -36,7 +42,7 @@
             yield();
             return;
           }
-        } else if (_currentStatus == HC_WAIT_CLOSE && millis() - _statusChange <= 100) {
+        } else if (_currentStatus == HC_WAIT_CLOSE && millis() - _statusChange <= 400) {
           yield();
           return;
         }
@@ -70,17 +76,36 @@
     void SWSWebServer::sendContent(const String &content) {
       if (aborted_) return;
       const size_t length = content.length();
-      if (_chunked) {
-        // SDK 的块尾直接写客户端 这里让块头、正文和块尾共用短写检查
-        char header[12];
-        const int size = snprintf_P(header, sizeof(header), PSTR("%x\r\n"), unsigned(length));
-        _currentClientWrite(header, size);
+      if (!_chunked) {
         _currentClientWrite(content.c_str(), length);
-        _currentClientWrite("\r\n", 2);
-        if (!length) _chunked = false;
-      } else {
-        _currentClientWrite(content.c_str(), length);
+        return;
       }
+
+      // 每次写出一个完整块，内存不足时继续使用栈上的小块
+      constexpr size_t headerCapacity = 12;
+      constexpr size_t overhead = headerCapacity + 2;
+      char small[256];
+      size_t capacity = sizeof(small) - overhead;
+      char *frame = small;
+      if (length > capacity) {
+        const size_t desired = min(length, size_t(1024));
+        if (char *allocated = static_cast<char *>(malloc(desired + overhead))) {
+          frame = allocated;
+          capacity = desired;
+        }
+      }
+      size_t offset = 0;
+      do {
+        const size_t count = min(length - offset, capacity);
+        const size_t header = snprintf_P(frame, headerCapacity, PSTR("%x\r\n"), unsigned(count));
+        memcpy(frame + header, content.c_str() + offset, count);
+        frame[header + count] = '\r';
+        frame[header + count + 1] = '\n';
+        _currentClientWrite(frame, header + count + 2);
+        offset += count;
+      } while (!aborted_ && offset < length);
+      if (frame != small) free(frame);
+      if (!length) _chunked = false;
     }
 
     void SWSWebServer::sendContentAndClear(String &content) {
