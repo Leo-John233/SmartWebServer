@@ -61,7 +61,6 @@ bool otaEnabled = false;
 #include "src/extensions/brake/Brake.h"
 
 #include "src/pages/Pages.h"
-#include "src/extensions/ui/Presentation.h"
 
 #if DEBUG == PROFILER
   extern void profiler();
@@ -376,9 +375,6 @@ Again:
   #endif
 
   VLF("MSG: Starting port 80 web server");
-  #if OPERATIONAL_MODE == WIFI
-    registerPageResources();
-  #endif
   www.begin();
 
   // 留出时间让后台服务器启动

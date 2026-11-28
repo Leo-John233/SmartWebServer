@@ -96,13 +96,11 @@ arduino-cli compile --clean --jobs 1 --warnings all --fqbn esp32:esp32:esp32 .
 
 ### 页面加载与状态刷新
 
-Wi-Fi 页面通过 `/sws.css?v=...` 和 `/sws.js?v=...` 从 Flash 加载公共样式与脚本的原文。修改 `Styles.h` 或 `Controls.h` 后可以直接在 Arduino IDE 编译。固件启动时对两段已展开的正文按字计算一次 32 位内容哈希，并用八位十六进制版本拼接引用。引用的固定片段也保存在 Flash
-
-路由返回固定长度与 UTF-8 类型，版本匹配时允许一年不可变缓存，其余版本使用 `no-cache`。正文逐段发送，每段最多 1024 B，块间让出调度。ESP8266 继续通过现有写入检查，在短写后立即结束响应。页面专用资源和 `data-*` 本地化提示随 HTML 发送，非 Wi-Fi 页面复用相同原文并补齐内联标签
+公共样式和脚本随同一条 HTML 响应内联发送。修改 `Styles.h` 或 `Controls.h` 中的 `PROGMEM` 原文后可以直接在 Arduino IDE 编译。运行时为公共正文补齐 `<style>` 和 `<script>` 标签，本地化提示通过脚本的 `data-*` 属性传入
 
 - 完整样式位于正文前，导航先输出，界面增强脚本随后输出
 - 深色首屏背景随页头输出。浏览器可以在导航标记到达前绘制已收到的内容
-- 内联资源通过共用缓冲发送，单段不超过 1024 字节
+- 内联资源通过共用缓冲发送，单段不超过 1024 B。ESP8266 每段发送后延时 1 ms，连接可用时让出调度
 - 同一页面最多保留一个在途状态请求，操作命令优先于下一次状态读取
 - 默认刷新间隔为 1000 ms，操作结束后进入 5 秒快速反馈窗口，间隔为 400 ms
 - 页面隐藏、离开或开始切换时暂停旧页面轮询，返回页面后恢复
@@ -113,39 +111,35 @@ Wi-Fi 页面通过 `/sws.css?v=...` 和 `/sws.js?v=...` 从 Flash 加载公共�
 
 ### ESP8266 2.4.2 STA 验证
 
-ESP8266 在 Web 监听端和新连接上启用 TCP_NODELAY。HTML 的块头、正文和块尾合并为一次写入，每块最多 1024 B，临时分配失败时使用 256 B 栈缓冲发送小块。空请求槽和响应后关闭等待均为 400 ms。写入无进展超时为 3500 ms，短写后立即关闭连接并停止输出
+ESP8266 恢复 SDK 原生写入、TCP 选项和客户端释放。为减少空预连接的影响，等待请求首字节的时间为 800 ms，响应后关闭等待沿用 SDK 的 2000 ms。单次原生写入的无进展超时放宽至 8000 ms。持续阻塞时，多次写入的等待可累加
 
 STA 与 AP+STA 在关联前设置无线模式、省电策略、主机名和静态地址。关联成功、重连恢复及网页应用热点模式后重新关闭省电。ESP8266 的 `/net-wifi?action=status` 可通过只读 `sleepMode` 字段查看 SDK 报告的模式
 
 | 20 ms 调度模拟 | SDK 基线 | 当前实现 |
 | --- | ---: | ---: |
-| 1 条空连接排在真实请求之前 | 5040 ms | 440 ms |
-| 3 条空连接排在真实请求之前 | 15120 ms | 1320 ms |
-| 响应后连接未被客户端关闭 | 2040 ms | 440 ms |
-| 半开连接持续无写入进展 | 60016 ms，继续写 12 次 | 3501 ms，首次失败后关闭 |
+| 1 条空连接排在真实请求之前 | 5040 ms | 840 ms |
+| 3 条空连接排在真实请求之前 | 15120 ms | 2520 ms |
+| 响应后连接未被客户端关闭 | 2040 ms | 2040 ms |
 
-首页测量使用同一组模拟主控数据，统计 HTTP 正文。原文首次下载包含 39278 B CSS 和 7629 B JS，HTML 非空发送 314 次
+发送回归调用本机 SDK 的写入循环。模拟 7000 ms 停顿后，8000 ms 超时配置可继续传完 4096 B 正文和结尾空块。单次完全停止进展的写入在 8001 ms 返回，连接生命周期继续由 SDK 管理
 
-| 首页访问 | `0fdfdc02` 内联 | `b117c99b` Gzip 资源 | 当前原文资源 |
-| --- | ---: | ---: | ---: |
-| 首次访问 | 122997 B | 87547 B | 123154 B |
-| 资源命中缓存 | 122997 B | 76702 B | 76247 B |
+固定主控数据下，首页通过一条响应发送 123094 B HTML，包含公共 CSS 和 JS，共 361 次非空输出。浏览器无公共资源的独立下载请求
 
-本机 Chrome 与 Edge 验证首页资源加载、缓存复用及 390 px 和 1440 px 布局。Chrome 禁用缓存时连续访问两次均完整加载，流式首屏可在导航标记到达前绘制。模拟发送停顿 1800 ms 后可恢复，持续停顿则触发一次超时。十种语言设置通过页面渲染与缓存脚本的本地化提示检查。更新固件后的 PC Chrome、STA RTT、休眠诊断与实板半开连接表现仍待复测
+本机 Chrome 与 Edge 验证 HTML 内联样式和脚本、390 px 和 1440 px 布局、禁用缓存时的加载及导航标记到达前的首屏绘制。十种语言设置通过页面渲染及脚本提示检查。高抖动 STA 网络上的实际下载完整性仍待复测
 
-25 项当前专项检查经复测通过，覆盖 HTTP 传输、资源哈希与缓存策略、STA 与 AP 回退、网页配网、页面模板与取消、抱闸协议与 GPIO、手动解锁和十种语言。十种语言的 600 个 AJAX 响应与串口查询序列和 `0fdfdc02` 一致。OnStepX `1908505` 的完整迁移和跨板抱闸联测通过
+25 项当前专项检查经复测通过，覆盖 HTTP 传输、浏览器单响应内联、STA 与 AP 回退、网页配网、页面模板与取消、抱闸协议与 GPIO、手动解锁和十种语言。十种语言的 600 个 AJAX 响应与串口查询序列和 `0fdfdc02` 一致
 
 历史综合脚本的 74 项初次运行中，45 项通过、6 项生成报告、23 项失败。七项旧抱闸夹具失败也在 `0fdfdc02` 复现。对齐当前基线后，AJAX、轴配置页取消和网络页传输三项已通过复测。详细日志保存在 `tests/output/sta-http-final/`
 
 | 固件 | 程序字节 | 静态 RAM 字节 |
 | --- | ---: | ---: |
-| ESP8266 2.4.2 nodemcuv2 抱闸 ON | 633424 | 50404 |
-| ESP8266 2.4.2 nodemcuv2 抱闸 OFF | 630540 | 50360 |
-| ESP32 2.0.14-cn esp32:esp32:esp32 | 1185313 | 52916 |
+| ESP8266 2.4.2 nodemcuv2 抱闸 ON | 633568 | 50380 |
+| ESP8266 2.4.2 nodemcuv2 抱闸 OFF | 630684 | 50336 |
+| ESP32 2.0.14-cn esp32:esp32:esp32 | 1183669 | 52900 |
 
-两份 ESP8266 使用 `--clean --jobs 1 --warnings all`。ESP32 使用 `--warnings all`。各副本核对 461 个固件输入，ESP8266 OFF 副本仅覆盖抱闸开关。构建与测试记录保存在 `tests/output/sta-desktop/`
+三份使用 `--warnings all`。ESP8266 使用 lwIP v2 Lower Memory（MSS 536）和 `--jobs 1`，从干净副本启动构建，在 Windows 临时工具链错误后串行补齐编译和链接。各副本核对 461 个固件输入，ESP8266 OFF 副本仅覆盖抱闸开关。构建与测试记录保存在 `tests/output/sta-inline/`
 
-ESP8266 ON 静态 RAM 与 `88936660` 基线相同，为 50404 B。公共资源正文仍位于 Flash
+ESP8266 ON 静态 RAM 为 50380 B，较 `11177122` 少 24 B。公共资源正文仍位于 Flash
 
 ## 网页配网
 
@@ -281,7 +275,7 @@ node demo/server.cjs
 | 模板输出与首屏 | `node tests/page-template.cjs` 和 `node tests/native-first-paint.cjs` |
 | STA HTTP 队列与写超时 | `node tests/http-head-of-line-audit.cjs`、`node tests/page-write-timeout-audit.cjs` |
 | STA 初始化与 AP 回退 | `node tests/wifi-init-order.cjs` |
-| 首页正文、资源版本与缓存 | `node tests/page-send-metrics.cjs`、`node tests/cached-assets-browser.cjs` |
+| 首页正文与浏览器单响应内联 | `node tests/page-send-metrics.cjs`、`node tests/inline-assets-browser.cjs` |
 | 导航与状态轮询 | `node tests/native-navigation.cjs` 和 `node tests/page-performance.cjs` |
 | 配网后端与连接历史 | `node tests/network-wifi-backend.cjs` 和 `node tests/network-wifi-history.cjs` |
 | 配网界面与提示 | `node tests/network-wifi-ui.cjs <输出目录>` 和 `node tests/network-feedback.cjs` |

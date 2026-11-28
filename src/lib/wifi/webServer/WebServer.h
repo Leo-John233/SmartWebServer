@@ -22,22 +22,10 @@
     class SWSWebServer : public ESP8266WebServer {
     public:
       explicit SWSWebServer(int port) : ESP8266WebServer(port) {}
-      using ESP8266WebServer::begin;
-      void begin() override;
       void handleClient() override;
-      void sendContent(const String &content);
-      void sendContentAndClear(String &content);
-      bool responseAborted() const { return aborted_; }
-
-    protected:
-      size_t _currentClientWrite(const char *data, size_t length) override;
-      size_t _currentClientWrite_P(PGM_P data, size_t length) override;
-
-    private:
-      size_t checkWrite(size_t written, size_t expected);
-      bool aborted_ = false;
     };
     extern SWSWebServer www;
+    #define sendContentAndClear(x) sendContent(x); x = ""; delay(1);
   #endif
 
 #endif
