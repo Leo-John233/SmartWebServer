@@ -4,7 +4,9 @@
 #include "../../libApp/status/Status.h"
 
 BoardIo boardIo;
-static void pollBoardOutputs() { boardIo.tick(); }
+#if SWS_ACTIVITY_LED_PIN != OFF
+  static void pollBoardOutputs() { boardIo.tick(); }
+#endif
 
 void BoardIo::begin() {
   const KvPartition::Status result = nv().kv().get("BOARD_IO_SETTINGS", settings_);

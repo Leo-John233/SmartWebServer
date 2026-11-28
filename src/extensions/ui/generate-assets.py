@@ -72,12 +72,12 @@ def generate():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    result = generate().encode()
+    result = generate()
     if parser.parse_args().check:
-        if not OUTPUT.exists() or OUTPUT.read_bytes() != result:
+        if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != result:
             parser.exit(1, "静态资源过期，请重新运行 generate-assets.py\n")
     else:
-        OUTPUT.write_bytes(result)
+        OUTPUT.write_bytes(result.encode("utf-8"))
 
 
 if __name__ == "__main__":

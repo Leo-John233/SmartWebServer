@@ -128,7 +128,21 @@ ESP8266 HTTP 包装沿用 SDK 的连接状态机，空请求槽和响应后的�
 | 首次访问 | 122997 B | 87547 B | 361 → 315 |
 | 资源命中缓存 | 122997 B | 76702 B | 361 → 315 |
 
-本机 Edge 验证同一首页在无缓存与有缓存下的样式和脚本，覆盖 390 px 和 1440 px。SDK 调度模拟、固定数据渲染与浏览器验证均为软件测量，待实板 STA 冷启动和持续访问压测验证真实传输与任务调度
+本机 Edge 验证无缓存与有缓存下的首页，覆盖 390 px 和 1440 px。解压公共 CSS 并代入固件配色后，与基线内联 CSS 一致。十种语言设置均通过页面渲染与缓存脚本的本地化提示检查。SDK 调度模拟、固定数据渲染与浏览器验证均为软件测量，待实板 STA 冷启动和持续访问压测验证真实传输与任务调度
+
+24 项当前专项检查通过，覆盖 HTTP 传输、STA 与 AP 回退、网页配网、页面模板与取消、抱闸协议与 GPIO、交互、缓存与多语言。十种语言的 600 个 AJAX 响应与串口查询序列和 `0fdfdc02` 一致。OnStepX `1908505` 的完整迁移和跨板抱闸联测通过
+
+历史综合脚本的 74 项初次运行中，45 项通过、6 项生成报告、23 项失败。七项旧抱闸夹具失败也在 `0fdfdc02` 复现。对齐当前基线后，AJAX、轴配置页取消和网络页传输三项已通过复测。详细日志保存在 `tests/output/sta-http-final/`
+
+| 固件 | 程序字节 | 静态 RAM 字节 |
+| --- | ---: | ---: |
+| ESP8266 2.4.2 nodemcuv2 抱闸 ON | 645152 | 50380 |
+| ESP8266 2.4.2 nodemcuv2 抱闸 OFF | 642268 | 50336 |
+| ESP32 2.0.14-cn esp32:esp32:esp32 | 1197705 | 52900 |
+
+两份 ESP8266 使用 `--clean --jobs 1 --warnings all`。ESP32 使用 `--warnings all`。构建核对了各副本的 462 个固件输入，ESP8266 OFF 副本只覆盖根配置中的抱闸开关。活动灯轮询的定义和调用使用同一引脚编译条件，修复 ESP32 活动灯关闭时的未使用函数构建错误。已知的 ESP8266 `StateMount.cpp` 符号比较和 ESP32 SDK `esp32-hal-uart.c` 返回值警告仍存在
+
+ESP8266 ON 静态 RAM 较基线 50404 B 少 24 B。ELF 中两个 Gzip 数组均位于 Flash 的 `.irom0.text`
 
 ## 网页配网
 
@@ -270,8 +284,8 @@ node demo/server.cjs
 | 配网界面与提示 | `node tests/network-wifi-ui.cjs <输出目录>` 和 `node tests/network-feedback.cjs` |
 | 页面多语言与布局 | `node tests/pages-languages.cjs <输出目录>` 和 `node tests/locales.cjs` |
 | 坐标与设备参数 | `node tests/coordinate-input.cjs` 和 `node tests/axis-page.cjs <HTML输出路径>` |
-| 抱闸策略、调度与回复缓存 | `node tests/brake-policy.cjs`、`node tests/brake-task-scheduling.cjs`、`node tests/brake-gxu1-cache.cjs` 和 `node tests/board-io-backend.cjs` |
-| 重启与设置保存 | `node tests/brake-reboot.cjs` 和 `node tests/nv-critical-commit.cjs` |
+| 抱闸协议、GPIO 与手动解锁 | `node tests/brake-web-20261127.cjs` 和 `node tests/brake-browser-20261127.cjs` |
+| 设置保存 | `node tests/nv-critical-commit.cjs` |
 | 第三方命令转发 | `node tests/tracking-transport.cjs` |
 
 全部语言的工具链检查使用 `node tests/firmware-languages.cjs <compile_commands.json> <输出目录>`
