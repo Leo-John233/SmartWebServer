@@ -8,7 +8,7 @@
 static const char *brakeMessage() {
   if (!brake.started()) return brake.startFailed() ? L_IO_BRAKE_START_FAILED : L_IO_BRAKE_STARTING;
   const BrakePolicy &p = brake.policy();
-  if (p.manual()) return L_IO_BRAKE_MANUAL_STATE;
+  if (p.manual()) return p.hasReply() && p.status() == 1 ? L_IO_BRAKE_MANUAL_STATE : L_IO_BRAKE_MANUAL_WAITING;
   if (p.lost() || p.status() == 4) return L_IO_BRAKE_STALE;
   if (p.status() == 3) return L_IO_BRAKE_FAULT;
   if (!p.hasReply()) return L_IO_BRAKE_WAITING;
