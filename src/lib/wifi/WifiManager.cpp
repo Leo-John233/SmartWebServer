@@ -37,13 +37,14 @@ bool WifiManager::init() {
     char name[32] = HOST_NAME;
     strtohostname(name);
 
-    if (!settings.accessPointEnabled && !settings.stationEnabled) {
+    bool startStation = settings.stationEnabled, startAccessPoint = settings.accessPointEnabled;
+    if (!startAccessPoint && !startStation) {
       VF("MSG: WiFi, re-enabling access point mode to prevent lock-out!");
-      settings.accessPointEnabled = true;
+      startAccessPoint = true;
     }
 
     WiFi.persistent(false);
-    bool startStation = settings.stationEnabled, startAccessPoint = settings.accessPointEnabled;
+    stationAttemptStarted = false;
   TryAgain:
     WiFi.mode(startAccessPoint ? (startStation ? WIFI_AP_STA : WIFI_AP) : WIFI_STA);
     disableWifiSleep();
@@ -62,6 +63,8 @@ bool WifiManager::init() {
 
     if (startStation) {
       VF("MSG: WiFi, starting Station for SSID "); V(sta->ssid); V(" PWD "); VL(staPwd->password);
+      stationAttemptStartedAt = millis();
+      stationAttemptStarted = true;
       WiFi.begin(sta->ssid, staPwd->password);
       WiFi.setAutoReconnect(true);
     }
@@ -70,8 +73,8 @@ bool WifiManager::init() {
     #endif
     delay(100);
 
-    // wait for connection
-    if (startStation) {
+    // 非网页模式保留原有同步等待；网页模式由轮询管理同一启动窗口。
+    if (startStation && !webManaged) {
       for (int i = 0; i < 8; i++) if (WiFi.status() != WL_CONNECTED) delay(1000); else break;
     }
 

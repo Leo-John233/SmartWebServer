@@ -13,7 +13,11 @@ bool scanning = false, scanAddedSta = false, connecting = false, failed = false;
 bool networkAdopted = false, backgroundConnecting = false, wasConnected = false;
 bool authenticationRejected = false;
 bool rescueApActive = false, recentApConfiguration = false;
-uint32_t apConfigurationAt = 0;
+bool apRestorePending = false;
+#ifdef ESP32
+bool stationDisconnectPending = false;
+#endif
+uint32_t apConfigurationAt = 0, apRestoreAt = 0, staOnlineSince = 0;
 int lastStationStatus = 0;
 uint8_t pending = 0; // 1 表示连接路由器，2 表示设置热点，先返回网页响应再切换网络
 unsigned long scheduledAt = 0, scanStarted = 0;
@@ -56,10 +60,14 @@ void reply(int code, const String &body) {
 }
 void error(int code, const String &message) { reply(code, "{\"error\":" + quote(message) + "}"); }
 bool apActive() { return (WiFi.getMode() & WIFI_AP) != 0; }
+bool stationLinked();
 // SDK 上电连接或掉线恢复时也可能正在关联，扫描不能打断这段过程
 bool stationAssociating() {
   #ifdef ESP8266
     return (WiFi.getMode() & WIFI_STA) && wifi_station_get_connect_status() == STATION_CONNECTING;
+  #elif defined(ESP32)
+    // ESP32 在已关联但仍等待 DHCP 时尚未报告 WL_CONNECTED。
+    return (WiFi.getMode() & WIFI_STA) && (WiFi.getStatusBits() & STA_CONNECTED_BIT) && !stationLinked();
   #else
     return false;
   #endif
@@ -69,6 +77,8 @@ uint32_t ipNumber(const uint8_t *ip) {
   return ((uint32_t)ip[0] << 24) | ((uint32_t)ip[1] << 16) | ((uint32_t)ip[2] << 8) | ip[3];
 }
 bool stationLinked() {
+  // 停搜后，忽略驱动尚未更新的旧连接状态，直到明确开始新的连接。
+  if (networkAdopted && !wasConnected && !stationReconnect.active() && !connecting) return false;
   if (!(WiFi.getMode() & WIFI_STA) || WiFi.status() != WL_CONNECTED) return false;
   IPAddress ip = WiFi.localIP(), mask = WiFi.subnetMask();
   return ipNumber(&ip[0]) && ipNumber(&mask[0]);
@@ -109,8 +119,9 @@ bool startAp() {
 bool ensureAp() {
   if (apActive()) return true;
   const bool ready = startAp();
+  // softAPConfig 失败时 AP 模式位仍可能保持开启，清除它以便之后重试。
+  if (!ready) WiFi.enableAP(false);
   if (!wifiManager.settings.accessPointEnabled) {
-    if (!ready) WiFi.enableAP(false);
     rescueApActive = apActive();
   }
   return ready;
@@ -118,34 +129,48 @@ bool ensureAp() {
 bool configuringAp() {
   return recentApConfiguration && apActive() && WiFi.softAPgetStationNum() > 0;
 }
-bool backgroundApNeeded() {
-  return wifiManager.settings.accessPointEnabled ||
-    (wifiManager.settings.stationApFallback && stationReconnect.needsRescue());
+bool ensureQuietAp() {
+  if (!apActive() && !wifiManager.settings.accessPointEnabled && !wifiManager.settings.stationApFallback) {
+    apRestorePending = false;
+    return false;
+  }
+  const bool ready = ensureAp();
+  apRestorePending = !ready;
+  apRestoreAt = millis() + 5000;
+  return ready;
 }
 void endScan() {
   WiFi.scanDelete();
   scanning = false;
-  if (scanAddedSta && !wifiManager.settings.stationEnabled) WiFi.enableSTA(false);
+  if (scanAddedSta) WiFi.enableSTA(false);
   scanAddedSta = false;
   wifiManager.networkBusy = false;
 }
-// 只在有效的手动操作即将执行时让出后台连接，错误输入不影响正在连接的网络
-void interruptBackgroundConnection() {
-  if (!backgroundConnecting) return;
+// 清除 SDK 自动重连及正在进行的关联，不改变保存的网络参数。
+bool quietStationSearch() {
+  WiFi.setAutoReconnect(false);
   WiFi.disconnect();
+  stationReconnect.failed();
   connecting = backgroundConnecting = false;
+  #ifdef ESP32
+    stationDisconnectPending = false;
+  #endif
   wifiManager.networkBusy = false;
-  stationReconnect.defer(millis());
+  stationCandidate = false;
+  wasConnected = false;
+  staOnlineSince = 0;
+  const bool apReady = ensureQuietAp();
+  WiFi.enableSTA(false);
+  return apReady;
 }
-// 发起连接后立即返回，由主循环判断成功或超时
-bool configureStation() {
-  authenticationRejected = wasConnected = false;
-  lastStationStatus = 0;
-  // 由 SDK 维护本次连接，主循环负责总等待时限
-  if (!WiFi.enableSTA(true)) return false;
-  disableStationSleep();
-  if (!backgroundConnecting) WiFi.disconnect();
-  // 沿用旧版调用顺序，一次完成配置和连接，后续主循环只读取结果
+// 只在有效的手动操作即将执行时让出后台连接，错误输入不影响正在连接的网络。
+void interruptBackgroundConnection() {
+  // 若网络刚恢复，先让 HTTP 响应发出，换网由延迟应用阶段断开。
+  if (stationLinked()) return;
+  if (backgroundConnecting || (stationReconnect.active() && !wasConnected)) quietStationSearch();
+}
+// 应用地址和凭据，由 SDK 维护本次连接。
+bool beginStation() {
   StationSettings &s = connectionStation();
   IPAddress zero((uint32_t)0);
   const bool configured = s.dhcpEnabled ? WiFi.config(zero, zero, zero) :
@@ -154,6 +179,27 @@ bool configureStation() {
   swsWifi::applyStationHostname();
   WiFi.begin(s.ssid, connectionPassword().password);
   WiFi.setAutoReconnect(true);
+  return true;
+}
+// 发起连接后立即返回，由主循环判断成功或超时
+bool configureStation() {
+  authenticationRejected = wasConnected = false;
+  staOnlineSince = 0;
+  lastStationStatus = 0;
+  if (!WiFi.enableSTA(true)) return false;
+  disableStationSleep();
+  #ifdef ESP32
+    // 断开是异步的；旧关联尚未释放时先等待状态位清除再调用 begin。
+    stationDisconnectPending = !backgroundConnecting &&
+      (WiFi.status() == WL_CONNECTED || (WiFi.getStatusBits() & STA_CONNECTED_BIT));
+    if (!backgroundConnecting) WiFi.setAutoReconnect(false);
+  #endif
+  if (!backgroundConnecting) WiFi.disconnect();
+  #ifdef ESP32
+    if (!stationDisconnectPending && !beginStation()) return false;
+  #else
+    if (!beginStation()) return false;
+  #endif
   stationConnection.begin(millis());
   connecting = true;
   wifiManager.networkBusy = true;
@@ -162,22 +208,12 @@ bool configureStation() {
   noticeTarget = "sta";
   return true;
 }
-void connectionFailed(const String &reason, bool allowSdkRecovery = false) {
-  const bool background = backgroundConnecting;
-  const bool attempted = connecting;
-  connecting = false;
+void connectionFailed(const String &reason) {
+  const bool apWanted = apActive() || wifiManager.settings.accessPointEnabled || wifiManager.settings.stationApFallback;
+  const bool apReady = quietStationSearch();
   failed = true;
-  wifiManager.networkBusy = false;
-  // 后台超时后保留 SDK 的凭据和握手，网段冲突则释放已经取得的地址。
-  if (!background || (attempted && !allowSdkRecovery)) WiFi.disconnect();
-  stationCandidate = false;
-  if (background) stationReconnect.retryLater(millis(), attempted);
-  else stationReconnect.failed();
-  // 保留后台标记，让用户操作能中断仍在搜索的 SDK
-  backgroundConnecting = background;
   notice = authenticationRejected ? String(L_UI_WIFI_AUTH_FAILED) : reason;
-  if (apActive() || !background || (backgroundApNeeded() && !stationAssociating()))
-    notice += ensureAp() ? L_UI_AP_AVAILABLE : L_UI_AP_FAILED;
+  if (apWanted) notice += apReady ? L_UI_AP_AVAILABLE : L_UI_AP_FAILED;
   noticeTarget = "sta";
 }
 // 页面只读取配置和运行状态，不返回任何保存的密码
@@ -194,7 +230,7 @@ String configJson() {
   json += wifiManager.settings.accessPointEnabled ? "true" : "false";
   json += ",\"ssid\":" + quote(a.ssid) + ",\"channel\":" + String(a.channel);
   json += ",\"ip\":" + quote(ipText(a.ip)) + ",\"gw\":" + quote(ipText(a.gw)) + ",\"sn\":" + quote(ipText(a.sn)) + "}";
-  json += ",\"connected\":"; json += WiFi.status() == WL_CONNECTED ? "true" : "false";
+  json += ",\"connected\":"; json += stationLinked() ? "true" : "false";
   json += ",\"connecting\":"; json += (connecting || stationAssociating()) ? "true" : "false";
   json += ",\"uptimeMs\":" + String(millis());
   json += ",\"lastStationStatus\":" + String(lastStationStatus);
@@ -249,9 +285,12 @@ void handleWifiNetwork() {
 
   if (action == "scan") {
     if (!scanning) {
+      // 手动扫描接管未完成的自动恢复，扫描结束后不能重新开始后台搜索。
+      if (stationReconnect.active() && !stationLinked()) quietStationSearch();
       WiFi.persistent(false);
       scanAddedSta = !(WiFi.getMode() & WIFI_STA);
       WiFi.enableSTA(true); // 保留热点和已有路由器连接，只开启扫描需要的无线接口
+      if (scanAddedSta) WiFi.setAutoReconnect(false);
       disableStationSleep();
       wifiManager.networkBusy = true;
       WiFi.scanDelete();
@@ -309,7 +348,7 @@ void handleWifiNetwork() {
     else if (password.length()) strcpy(savedPassword, password.c_str());
     else if (changedNetwork) savedPassword[0] = 0;
     // 查看已连接网络后原样保存，不断开正常连接，也不重复写入相同设置
-    if (enabled && WiFi.status() == WL_CONNECTED && WiFi.SSID() == s.ssid &&
+    if (enabled && stationLinked() && WiFi.SSID() == s.ssid &&
         !changedNetwork && !strcmp(savedPassword, wifiManager.staPwd->password) &&
         s.dhcpEnabled == wifiManager.sta->dhcpEnabled &&
         (s.dhcpEnabled || (!memcmp(s.ip, wifiManager.sta->ip, 4) &&
@@ -330,11 +369,11 @@ void handleWifiNetwork() {
   } else {
     AccessPointSettings &a = proposed.ap;
     if (password.length() && password.length() < 8) { error(400, L_UI_AP_PASSWORD_LENGTH); return; }
-    if (!enabled && (WiFi.status() != WL_CONNECTED || !proposed.stationEnabled)) {
+    if (!enabled && (!stationLinked() || !proposed.stationEnabled)) {
       error(400, L_UI_CONNECT_FIRST); return;
     }
     if (!addresses(a.ip, a.gw, a.sn)) { error(400, L_UI_BAD_AP_IP); return; }
-    if (enabled && WiFi.status() == WL_CONNECTED) {
+    if (enabled && stationLinked()) {
       IPAddress ip = WiFi.localIP(), mask = WiFi.subnetMask();
       if (overlap(a.ip, a.sn, &ip[0], &mask[0])) { error(400, L_UI_AP_OVERLAP); return; }
     }
@@ -364,44 +403,59 @@ void handleWifiNetwork() {
 
 void pollWifiNetwork() {
   const uint32_t now = millis();
+  #ifdef ESP32
+    bool stationStartedThisPoll = false;
+  #endif
   if (recentApConfiguration && uint32_t(now - apConfigurationAt) >= 60000) recentApConfiguration = false;
   if (!networkAdopted) {
     networkAdopted = true;
     wifiManager.webManaged = true;
     if (WiFi.getMode() & WIFI_STA) disableStationSleep();
     WiFi.persistent(false);
-    const bool saved = wifiManager.stationEnabledAtBoot || wifiManager.settings.stationEnabled;
-    stationReconnect.init(saved, now);
-    if (saved) wifiManager.settings.stationEnabled = true;
+    const bool saved = wifiManager.settings.stationEnabled;
+    const uint32_t started = wifiManager.stationAttemptStarted ? wifiManager.stationAttemptStartedAt : now;
+    stationReconnect.init(saved, started);
+    rescueApActive = apActive() && !wifiManager.settings.accessPointEnabled;
     wasConnected = stationLinked();
-    if (wasConnected) stationReconnect.online(now);
+    if (wasConnected) {
+      WiFi.setAutoReconnect(true);
+      stationReconnect.online(now);
+      staOnlineSince = now;
+    }
   }
-  if (!connecting && !pending) {
+  // 热点设置等待发送响应期间仍须观察 STA 掉线，不能跨掉线累计稳定期。
+  if (!connecting && pending != 1) {
     const bool linked = stationLinked();
     if (linked && !wasConnected) {
       disableStationSleep();
+      WiFi.setAutoReconnect(true);
       stationReconnect.online(now);
+      staOnlineSince = now;
       if (backgroundConnecting) {
         backgroundConnecting = false;
         failed = false;
         if (strcmp(noticeTarget, "sta") == 0) notice = L_UI_CONNECTED_ADDRESS + WiFi.localIP().toString();
       }
     }
-    if (!linked && wasConnected) stationReconnect.lost(now);
+    if (!linked && wasConnected) {
+      staOnlineSince = 0;
+      stationReconnect.lost(now);
+    }
     wasConnected = linked;
   }
+  stationReconnect.observeAssociation(now, stationAssociating());
   // scanDelete 只删除结果，不能取消 SDK 扫描，等待扫描结束后再回收和恢复模式
   if (scanning && now - scanStarted >= 30000 && WiFi.scanComplete() != -1) endScan();
   if (pending && now - scheduledAt >= 1000) {
     uint8_t operation = pending; pending = 0;
     // 延迟应用期间若路由器掉线，取消关闭热点，保留可用入口
-    if (operation == 2 && !proposed.accessPointEnabled && WiFi.status() != WL_CONNECTED) {
+    if (operation == 2 && !proposed.accessPointEnabled && !stationLinked()) {
       failed = true;
       notice = L_UI_ROUTER_LOST;
       return;
     }
     // 延迟期间路由器地址可能改变，应用热点前再次检查网段，保留原有可用入口
-    if (operation == 2 && proposed.accessPointEnabled && WiFi.status() == WL_CONNECTED) {
+    if (operation == 2 && proposed.accessPointEnabled && stationLinked()) {
       IPAddress ip = WiFi.localIP(), mask = WiFi.subnetMask();
       if (overlap(proposed.ap.ip, proposed.ap.sn, &ip[0], &mask[0])) {
         failed = true;
@@ -424,18 +478,32 @@ void pollWifiNetwork() {
     if (operation == 1) {
       backgroundConnecting = false;
       wifiManager.webManaged = true;
-      // 配网期间保留热点，连接失败后仍能通过热点修改设置
+      // 保留现有热点；仅在保存的偏好或回退设置允许时新建临时热点。
       if (wifiManager.settings.stationEnabled) {
-        ensureAp();
+        ensureQuietAp();
         if (!configureStation()) connectionFailed(L_UI_APPLY_IP_FAILED);
+        #ifdef ESP32
+          else stationStartedThisPoll = true;
+        #endif
       } else {
-        WiFi.disconnect(); WiFi.enableSTA(false);
-        if (!apActive()) startAp();
+        WiFi.setAutoReconnect(false);
+        WiFi.disconnect();
+        stationReconnect.failed();
+        wasConnected = false;
+        staOnlineSince = 0;
+        if (!apActive()) ensureQuietAp();
+        WiFi.enableSTA(false);
         notice = L_UI_STA_DISCONNECTED;
         wifiManager.writeSettings();
       }
     } else {
-      const bool applied = wifiManager.settings.accessPointEnabled ? startAp() : WiFi.softAPdisconnect(true);
+      bool applied;
+      if (wifiManager.settings.accessPointEnabled) applied = startAp();
+      else {
+        // ESP32 某些核心版本反转了返回值，以实际接口状态判断结果。
+        WiFi.softAPdisconnect(true);
+        applied = !apActive();
+      }
       if (!applied) {
         // 无线接口拒绝设置时恢复旧配置，失败的热点参数不能写入 Flash
         wifiManager.settings = previousSettings;
@@ -447,12 +515,28 @@ void pollWifiNetwork() {
       }
       disableStationSleep();
       rescueApActive = false;
+      apRestorePending = false;
       notice = wifiManager.settings.accessPointEnabled ? L_UI_AP_SAVED : L_UI_AP_CLOSED;
     }
     // 连接参数验证成功后再持久化，失败密码不能覆盖原有可用配置
     if (operation == 2) wifiManager.writeSettings();
   }
-  if (connecting) {
+  #ifdef ESP32
+    if (connecting && stationDisconnectPending && !stationStartedThisPoll) {
+      if (stationConnection.poll(millis(), false, false) == swsWifi::StationConnection::Failed) {
+        connectionFailed(L_UI_CONNECT_FAILED);
+      } else if (WiFi.status() != WL_CONNECTED && !(WiFi.getStatusBits() & STA_CONNECTED_BIT)) {
+        stationDisconnectPending = false;
+        if (!beginStation()) connectionFailed(L_UI_APPLY_IP_FAILED);
+        else stationStartedThisPoll = true;
+      }
+    }
+  #endif
+  if (connecting
+      #ifdef ESP32
+        && !stationDisconnectPending && !stationStartedThisPoll
+      #endif
+      ) {
     const int connection = WiFi.status();
     #ifdef ESP8266
       lastStationStatus = wifi_station_get_connect_status();
@@ -468,8 +552,13 @@ void pollWifiNetwork() {
     // SDK 切换模式和断开连接会消耗时间，不能用本轮开始时的旧时间减去新起点
     const uint32_t connectionNow = millis();
     // 恢复早期版本的完整等待窗口，SDK 的暂时失败状态不提前结束连接
+    bool linkedToCandidate = connection == WL_CONNECTED;
+    #ifdef ESP32
+      // SSID 是实际关联的网络，不能用旧连接验证新提交的凭据。
+      if (linkedToCandidate) linkedToCandidate = WiFi.SSID() == connectionStation().ssid;
+    #endif
     const swsWifi::StationConnection::Action action = stationConnection.poll(connectionNow,
-      connection == WL_CONNECTED,
+      linkedToCandidate,
       ipNumber(&ip[0]) != 0 && ipNumber(&mask[0]) != 0);
     if (action == swsWifi::StationConnection::Success) {
       disableStationSleep();
@@ -480,7 +569,9 @@ void pollWifiNetwork() {
         connecting = false; wifiManager.networkBusy = false; failed = false;
         backgroundConnecting = false;
         wasConnected = true;
+        WiFi.setAutoReconnect(true);
         stationReconnect.online(connectionNow);
+        staOnlineSince = connectionNow;
         notice = L_UI_CONNECTED_ADDRESS + WiFi.localIP().toString();
         if (stationCandidate) {
           *wifiManager.sta = proposedStation;
@@ -489,22 +580,42 @@ void pollWifiNetwork() {
           wifiManager.writeSettings();
         }
       }
-    } else if (action == swsWifi::StationConnection::Failed) {
-      connectionFailed(L_UI_CONNECT_FAILED, true);
+    } else if (action == swsWifi::StationConnection::Failed ||
+        (backgroundConnecting && (stationReconnect.expired(connectionNow) ||
+          (apActive() && WiFi.softAPgetStationNum() > 0)))) {
+      connectionFailed(L_UI_CONNECT_FAILED);
     }
   }
-  if (rescueApActive && !wifiManager.settings.accessPointEnabled && wasConnected && !pending && !scanning && !configuringAp()) {
+  if (rescueApActive && !wifiManager.settings.accessPointEnabled && wasConnected && stationLinked() &&
+      !pending && !scanning && !connecting && uint32_t(millis() - staOnlineSince) >= 25000 && !configuringAp()) {
     // 只关临时 AP 的无线接口，保留 STA 和用户保存的热点参数。
     if (WiFi.enableAP(false)) { rescueApActive = false; disableStationSleep(); }
   }
-  #if STA_AUTO_RECONNECT == true
-    if (stationReconnect.due(now) && wifiManager.settings.stationEnabled && !connecting && !scanning && !pending &&
-        !wasConnected && !configuringAp()) {
-      if (stationAssociating()) { stationReconnect.defer(now); return; }
-      backgroundConnecting = true;
-      if (backgroundApNeeded()) ensureAp();
-      if (!configureStation()) connectionFailed(L_UI_APPLY_IP_FAILED);
+  const uint32_t recoveryNow = millis();
+  if (stationReconnect.active() && wifiManager.settings.stationEnabled && !connecting && !scanning && !pending && !wasConnected) {
+    if (stationReconnect.expired(recoveryNow) || (apActive() && WiFi.softAPgetStationNum() > 0)) {
+      connectionFailed(L_UI_CONNECT_FAILED);
+    } else if (stationReconnect.due(recoveryNow)) {
+      #if STA_AUTO_RECONNECT == true
+        if (stationAssociating()) stationReconnect.defer(recoveryNow);
+        else {
+          stationReconnect.attempted();
+          backgroundConnecting = true;
+          if (wifiManager.settings.accessPointEnabled && !apActive()) ensureQuietAp();
+          if (!configureStation()) connectionFailed(L_UI_APPLY_IP_FAILED);
+        }
+      #else
+        connectionFailed(L_UI_CONNECT_FAILED);
+      #endif
     }
-  #endif
+  }
+  // 若热点配置一时失败，只重试 AP，不重新启动 STA 搜索。
+  if (apRestorePending && !connecting && !scanning && !pending &&
+      (!wasConnected || wifiManager.settings.accessPointEnabled) && int32_t(millis() - apRestoreAt) >= 0) {
+    IPAddress ip = WiFi.localIP(), mask = WiFi.subnetMask();
+    AccessPointSettings &a = wifiManager.settings.ap;
+    if (wasConnected && overlap(a.ip, a.sn, &ip[0], &mask[0])) apRestoreAt = millis() + 5000;
+    else ensureQuietAp();
+  }
 }
 #endif

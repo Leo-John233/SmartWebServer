@@ -115,6 +115,9 @@ class WifiManager {
     bool webManaged = false;
     // 保留上电时的 STA 意图，即使启动失败后临时切回热点也能恢复已保存网络。
     bool stationEnabledAtBoot = false;
+    // 网页接管恢复时，启动窗口从首次 WiFi.begin 而不是首次轮询开始。
+    bool stationAttemptStarted = false;
+    uint32_t stationAttemptStartedAt = 0;
 
     WifiSettings settings = {
       PASSWORD_DEFAULT,
