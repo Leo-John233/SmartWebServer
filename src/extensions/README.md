@@ -53,7 +53,7 @@ Arduino 会自动编译 `src/` 下的 `.cpp`，扩展实现只保留一份，不
 
 ## 原版对照版本与本地历史
 
-已集成的原版对照版本为 SWS 2.10h，提交 `193a81809f5b19b3afa2a8c58f18291c2f0b0475`，对应本地远程跟踪引用 `origin/SmartWebServer-Original`。
+已集成的原版对照版本为 SWS 2.11c，提交 `462ff5fd4b8debf8877985b0cfe4bf26661b956e`。本次直接从原作者的 `main` 分支取回更新。
 
 历史上的 `35fb5ee6` 通过复制文件更新原版，开发分支继续保留此前的本地提交历史。原版提交编号用于源码差异检查，检查工具不要求开发分支包含原版提交，也不向本地历史添加上游父提交。
 
@@ -62,7 +62,8 @@ Arduino 会自动编译 `src/` 下的 `.cpp`，扩展实现只保留一份，不
 后续更新通过 GitHub 的 Pull Request 审查和合并。原版对照引用更新后，本地保留对照工具时可运行只读检查：
 
 ```powershell
-node tools/upstream-audit.cjs origin/SmartWebServer-Original
+git fetch https://github.com/hjd1964/SmartWebServer.git refs/heads/main:refs/remotes/upstream/main
+node tools/upstream-audit.cjs upstream/main
 ```
 
 检查脚本只读取本地 Git 引用和工作区，不下载、不合并、不改写文件。它报告上游增量、双方都修改的文件、原版接入点、独立扩展和其他本地差异，并检查本地头文件路径。文件交集是审查提示，不代表每一项都一定产生文本冲突。

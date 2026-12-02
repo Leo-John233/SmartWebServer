@@ -363,6 +363,16 @@
 #define L_LIMITS_RANGE_MERIDIAN_E "中天限位 东（&pm;270&deg;）"
 #define L_LIMITS_RANGE_MERIDIAN_W "中天限位 西（&pm;270&deg;）"
 
+#define L_SYNC_LIMITS_TITLE "同步/校准限制"
+#define L_SYNC_LIMIT_SUMMARY_POLAR "天极限制"
+#define L_SYNC_LIMIT_SUMMARY_OFFSET1 "偏移限制，轴1"
+#define L_SYNC_LIMIT_SUMMARY_OFFSET2 "轴2"
+#define L_SYNC_LIMIT_POLAR "天极，60至90&deg;"
+#define L_SYNC_LIMIT_AXIS1 "轴1偏移，0至30&deg;"
+#define L_SYNC_LIMIT_AXIS2 "轴2偏移，0至30&deg;"
+#define L_SYNC_LIMIT_POLAR_OFF "天极 90 = OFF"
+#define L_SYNC_LIMIT_OFFSET_OFF "偏移 0 = OFF"
+
 // location
 #define L_LOCATION_TITLE "时间与地点"
 #define L_LOCATION_LONG "经度 度 分 秒 &pm;180，西经为 +"

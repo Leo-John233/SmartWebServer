@@ -6,6 +6,28 @@
 #include "../Pages.common.h"
 #include "../../extensions/ui/Template.h"
 #include "../../extensions/ui/Presentation.h"
+#include <cmath>
+#include <stdlib.h>
+
+namespace {
+const char syncLimitArgs[][10] = {"syncPolar", "syncAxis1", "syncAxis2"};
+const int syncLimitMin[] = {60, 0, 0};
+const int syncLimitMax[] = {90, 30, 30};
+
+bool parseSyncLimit(int index, const char *text, double &value) {
+  if (!*text || strspn(text, "+-0123456789.eE") != strlen(text)) return false;
+  char *end;
+  value = strtod(text, &end);
+  return *end == 0 && std::isfinite(value) &&
+         value >= syncLimitMin[index] && value <= syncLimitMax[index];
+}
+
+bool readSyncLimit(int index, char *reply, double &value) {
+  char command[] = ":GXEH#";
+  command[4] += index;
+  return onStep.command(command, reply) && parseSyncLimit(index, reply, value);
+}
+}
 
 // create the related webpage tile
 void limitsTile(String &data)
@@ -55,6 +77,30 @@ void limitsTile(String &data)
   else
     data.concat(F("<br />\n"));
 
+  if (status.hasSyncLimits()) {
+    data.concat(F("<details class='sws-backlash-editor'><summary>" L_SYNC_LIMITS_TITLE "</summary>"));
+    www.sendContentAndClear(data);
+    for (int i = 0; i < 3; ++i) {
+      if (!pageClientConnected()) return;
+      data.concat(F("<label class='sws-number-field'><span>"));
+      if (i == 0) data.concat(F(L_SYNC_LIMIT_POLAR));
+      else if (i == 1) data.concat(F(L_SYNC_LIMIT_AXIS1));
+      else data.concat(F(L_SYNC_LIMIT_AXIS2));
+      data.concat(F("</span>"));
+      double value;
+      if (readSyncLimit(i, reply, value)) {
+        // Retain the controller's decimal precision when saving other fields.
+        const char *number = reply + (reply[0] == '+');
+        appendPageFormat(data, html_syncLimitInput, syncLimitArgs[i], syncLimitMin[i], syncLimitMax[i], number);
+      } else {
+        data.concat(F("<input type='number' disabled>"));
+      }
+      data.concat(F("</label>"));
+    }
+    data.concat(F("<p class='sws-help'>" L_SYNC_LIMIT_POLAR_OFF " / " L_SYNC_LIMIT_OFFSET_OFF "</p></details>"));
+    www.sendContentAndClear(data);
+  }
+
   data.concat(F("<details class='sws-backlash-editor'><summary>" L_BACKLASH "</summary>"));
   appendPageFormat(data, html_configBlAxis1, backlashAxis1);
   appendPageFormat(data, html_configBlAxis2, backlashAxis2);
@@ -73,6 +119,18 @@ extern void limitsTileGet()
 {
   String v;
   char temp[80];
+
+  if (status.hasSyncLimits()) {
+    for (int i = 0; i < 3; ++i) {
+      v = www.arg(syncLimitArgs[i]);
+      double value, current;
+      if (v.length() > sizeof(temp) - sizeof(":SXEH,#") || !parseSyncLimit(i, v.c_str(), value)) continue;
+      char reply[120];
+      if (!readSyncLimit(i, reply, current) || value == current) continue;
+      snprintf(temp, sizeof(temp), ":SXE%c,%s#", 'H' + i, v.c_str());
+      onStep.commandBool(temp);
+    }
+  }
 
   // Overhead limit
   v = www.arg("ol");

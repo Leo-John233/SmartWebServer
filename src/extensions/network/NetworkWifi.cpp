@@ -47,9 +47,9 @@ String quote(const String &value) {
   return out + '"';
 }
 void disableStationSleep() {
-  #ifdef ESP8266
+  #if defined(ESP8266) && !defined(WIFI_MANAGER_ALLOW_SLEEP)
     WiFi.setSleepMode(WIFI_NONE_SLEEP);
-  #elif defined(ESP32)
+  #elif defined(ESP32) && !defined(WIFI_MANAGER_ALLOW_SLEEP)
     WiFi.setSleep(false);
   #endif
 }

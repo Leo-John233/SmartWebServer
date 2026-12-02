@@ -28,8 +28,8 @@
 
 #define Product "Smart Web Server"
 #define FirmwareVersionMajor  "2"
-#define FirmwareVersionMinor  "10"
-#define FirmwareVersionPatch  "h"
+#define FirmwareVersionMinor  "11"
+#define FirmwareVersionPatch  "c"
 
 // 请使用 Config.h 根据您的要求配置 SWS (智能网页服务器)
 
@@ -77,7 +77,7 @@ bool otaEnabled = false;
 
 #if COMMAND_SERVER == STANDARD || COMMAND_SERVER == BOTH
   // 标准命令服务器 (通常用于 App，端口 9999)
-  CmdServer cmdSvr(9999, 1L*1000L);
+  CmdServer cmdSvr(9999, 10L*1000L, true);
 #endif
 
 void pollWebSvr() {

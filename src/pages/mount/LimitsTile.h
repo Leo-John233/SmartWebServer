@@ -34,3 +34,6 @@ const char html_configPastMerE[] PROGMEM =
 const char html_configPastMerW[] PROGMEM =
   "<label class='sws-number-field'><span>" L_LIMITS_RANGE_MERIDIAN_W "</span><input value='%d' type='number' name='wl' min='-270' max='270'></label>\n";
 
+const char html_syncLimitInput[] PROGMEM =
+  "<input name='%s' type='number' min='%d' max='%d' step='any' required value='%s'>";
+

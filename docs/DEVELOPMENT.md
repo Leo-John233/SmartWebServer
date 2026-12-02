@@ -251,7 +251,7 @@ IO5 反馈只反映输出电平。实板须分别核对串口两个方向单独�
 
 ### 上游合并
 
-已集成的原版对照版本为 SWS 2.10h，提交 `193a81809f5b19b3afa2a8c58f18291c2f0b0475`
+已集成的原版对照版本为 SWS 2.11c，提交 `462ff5fd4b8debf8877985b0cfe4bf26661b956e`
 
 原版分支为 `SmartWebServer-Original`，开发分支保留本地提交历史，后续更新通过 GitHub Pull Request 审查和合并
 
@@ -263,7 +263,8 @@ IO5 反馈只反映输出电平。实板须分别核对串口两个方向单独�
 本地保留对照工具时，可运行只读检查
 
 ```powershell
-node tools/upstream-audit.cjs origin/SmartWebServer-Original
+git fetch https://github.com/hjd1964/SmartWebServer.git refs/heads/main:refs/remotes/upstream/main
+node tools/upstream-audit.cjs upstream/main
 ```
 
 工具只检查本地引用，不自动更新远端、不下载或合并文件
